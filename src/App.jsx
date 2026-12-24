@@ -18,7 +18,7 @@
 import { useState, useEffect, useRef, useCallback, createContext, useContext, Fragment } from "react";
 import { LayoutDashboard,Layers,Package,Printer,FileText,Settings,Plus,Edit2,Trash2,X,Search,AlertTriangle,RefreshCw,ChevronRight,ChevronLeft,Download,Upload,Eye,Minus,Users,Copy,Lock,Calculator,Archive } from "lucide-react";
 
-const APP_VERSION='V2.43';
+const APP_VERSION='V2.49';
 const DATA_VERSION='11';
 
 /* ══ I18N ══ */
@@ -108,6 +108,11 @@ const TRANSLATIONS={
     q_import:'Importa preventivo',q_import_none:'Nessun nuovo preventivo.',q_export_single:'Esporta Preventivo',
     q_frozen:'Congelato',q_changed:'dati variati',q_changes_title:'⚠ Variazioni rilevate:',
     q_update:'Aggiorna e ricalcola',q_freeze:'Congela valori',q_dup:'Duplica con nuovi prezzi',
+    q_rates_title:'Tariffe o prezzi cambiati',q_rates_body:'Da quando questo preventivo è stato calcolato sono cambiati i prezzi dei materiali, le tariffe delle stampanti o il costo dell\u2019energia. Vuoi mantenere i costi registrati? Le tue modifiche verranno salvate in entrambi i casi.',
+    q_rates_col_old:'Registrati',q_rates_col_new:'Ricalcolati',q_rates_cost:'Costo di produzione',q_rates_price:'Prezzo',q_rates_recalc:'Ricalcola',q_rates_keep:'Mantieni registrati',
+    q_force_title:'Stampe fallite: il preventivo resta aperto',q_force_hint:'Puoi chiuderlo comunque. I modelli falliti non sono addebitati al cliente: il loro costo resta a tuo carico.',
+    q_force_hint_int:'Puoi chiuderlo comunque. Il costo delle stampe fallite resta nel totale.',q_force_btn:'Completa comunque',
+    q_forced_title:'Completato con stampe fallite',q_forced_hint:'Completamento forzato manualmente.',q_reopen_btn:'Riapri',
     q_pdf:'PDF',q_receipt:'Ricevuta',q_new:'Nuovo preventivo',q_edit:'Modifica preventivo',
     q_num:'N° Preventivo',q_customer:'Cliente *',q_customer_ph:'Nome cliente',
     q_extra_services:'Servizi extra',
@@ -172,7 +177,7 @@ const TRANSLATIONS={
     spool_auto_open:'⟵ aperta automaticamente (residuo parziale)',
     spool_full_free:'Bobina completa: puoi scegliere',
     spool_no_spools:'Nessuna bobina registrata.',spool_detail:'Dettaglio bobina',
-    spool_prezzo_medio_hint:'Media pesata su tutte le bobine (attive+esaurite) con prezzo impostato.',
+    spool_prezzo_medio_hint:'Media sui grammi acquistati di tutte le bobine con prezzo impostato: non cambia con i consumi.',
     spool_storico_label:'Storico acquisti (manual override)',
     spool_storico_prezzo:'Prezzo storico medio (€/kg)',spool_storico_qty:'Quantità storica (g)',
     spool_storico_hint:'Contribuisce al prezzo medio anche dopo la cancellazione delle bobine esaurite. Modificabile.',
@@ -273,6 +278,12 @@ const TRANSLATIONS={
     rcpt_export:'Esporta ricevuta',rcpt_import:'Importa ricevuta',rcpt_import_ok:'Ricevuta importata.',rcpt_import_err:'File ricevuta non valido.',rcpt_import_dup:'Ricevuta già presente (stesso numero).',rcpt_import_no_quote:'Preventivo collegato non trovato. Creare prima il preventivo.',
     rcpt_back:'Torna ai preventivi',rcpt_emitted:'Ricevuta emessa il',rcpt_not_emitted:'Non ancora emessa',
     rcpt_cancel_reason_err:'Inserire una motivazione per l\'annullamento.',
+    fail_intro:'Indica quando si è fermata e quanto filamento ha consumato: il costo della stampa userà questi dati.',fail_after:'Fallita dopo',fail_used:'Filamento consumato',
+    fail_zero_hint:'Scrivi 0 per i filamenti non ancora usati al momento del fallimento.',fail_already:'Il magazzino è già stato scalato per questa stampa con una versione precedente: qui modifichi solo costi e statistiche.',fail_adjust:'Il magazzino è già stato scalato: salvando si adegua alla differenza.',fail_adj_out:'da scalare',fail_adj_in:'restituiti al magazzino',
+    fail_err_time:'Indica dopo quanto tempo è fallita.',fail_err_grams:'Compila i grammi di ogni filamento (0 se non usato).',fail_later:'Più tardi',fail_save:'Salva',
+    fail_box:'Dati del fallimento',fail_missing:'Tempo e consumo non ancora indicati: il costo usa i valori previsti.',fail_enter:'Inserisci dati',fail_edit:'Modifica dati',
+    fail_reset_warn:'Cambiando stato, i dati del fallimento verranno cancellati. Per ristampare conservandoli, aggiungi un nuovo modello al preventivo.',
+    fail_not_charged:'non addebitata',fail_of_which:'di cui stampe fallite, non addebitate',fail_cost:'Costo stampe fallite (a tuo carico, fuori dal prezzo)',
     waste_skip:'Salta',waste_scale:'Scala stock',waste_confirm:'Conferma',waste_failed_label:'Fallita',
     waste_intro:'Indica la quantità di materiale già consumata e da scalare dallo stock.',
     waste_checkbox:'Scala materiale consumato dallo stock',
@@ -466,6 +477,11 @@ const TRANSLATIONS={
     q_import:'Import quote',q_import_none:'No new quotes.',q_export_single:'Export Quote',
     q_frozen:'Frozen',q_changed:'data changed',q_changes_title:'⚠ Changes detected:',
     q_update:'Update & recalculate',q_freeze:'Freeze values',q_dup:'Duplicate with new prices',
+    q_rates_title:'Rates or prices have changed',q_rates_body:'Material prices, printer rates or the energy cost have changed since this quote was calculated. Keep the recorded costs? Your edits are saved either way.',
+    q_rates_col_old:'Recorded',q_rates_col_new:'Recalculated',q_rates_cost:'Production cost',q_rates_price:'Price',q_rates_recalc:'Recalculate',q_rates_keep:'Keep recorded',
+    q_force_title:'Failed prints: the quote stays open',q_force_hint:'You can close it anyway. Failed models are not charged to the customer: their cost is borne by you.',
+    q_force_hint_int:'You can close it anyway. The cost of failed prints stays in the total.',q_force_btn:'Complete anyway',
+    q_forced_title:'Completed with failed prints',q_forced_hint:'Completion was forced manually.',q_reopen_btn:'Reopen',
     q_pdf:'PDF',q_receipt:'Receipt',q_new:'New quote',q_edit:'Edit quote',
     q_num:'Quote No.',q_customer:'Customer *',q_customer_ph:'Customer name',
     q_extra_services:'Extra services',
@@ -524,7 +540,7 @@ const TRANSLATIONS={
     spool_auto_open:'⟵ auto-opened (partial residue)',
     spool_full_free:'Full spool: you can choose',
     spool_no_spools:'No spools registered.',spool_detail:'Spool detail',
-    spool_prezzo_medio_hint:'Weighted average on all spools (active+depleted) with price set.',
+    spool_prezzo_medio_hint:'Average over purchased grams of all spools with a price set: consumption does not change it.',
     spool_storico_label:'Purchase history (manual override)',
     spool_storico_prezzo:'Historical average price (€/kg)',spool_storico_qty:'Historical quantity (g)',
     spool_storico_hint:'Contributes to average price even after depleted spools are deleted. Editable.',
@@ -596,6 +612,12 @@ const TRANSLATIONS={
     rcpt_export:'Export receipt',rcpt_import:'Import receipt',rcpt_import_ok:'Receipt imported.',rcpt_import_err:'Invalid receipt file.',rcpt_import_dup:'Receipt already exists (same number).',rcpt_import_no_quote:'Linked quote not found. Create the quote first.',
     rcpt_back:'Back to quotes',rcpt_emitted:'Receipt issued on',rcpt_not_emitted:'Not yet issued',
     rcpt_cancel_reason_err:'Please enter a reason for voiding.',
+    fail_intro:'Enter when it stopped and how much filament it used: the print cost will use these figures.',fail_after:'Failed after',fail_used:'Filament used',
+    fail_zero_hint:'Enter 0 for filaments not yet used when it failed.',fail_already:'Stock was already deducted for this print by an earlier version: here you only change costs and statistics.',fail_adjust:'Stock was already deducted: saving adjusts it by the difference.',fail_adj_out:'to deduct',fail_adj_in:'returned to stock',
+    fail_err_time:'Enter how long it ran before failing.',fail_err_grams:'Fill in the grams for each filament (0 if unused).',fail_later:'Later',fail_save:'Save',
+    fail_box:'Failure data',fail_missing:'Time and usage not entered yet: the cost uses the planned values.',fail_enter:'Enter data',fail_edit:'Edit data',
+    fail_reset_warn:'Changing the status deletes the failure data. To reprint and keep it, add a new model to the quote.',
+    fail_not_charged:'not charged',fail_of_which:'of which failed prints, not charged',fail_cost:'Failed print cost (borne by you, not in the price)',
     waste_skip:'Skip',waste_scale:'Deduct stock',waste_confirm:'Confirm',waste_failed_label:'Failed',
     waste_intro:'Enter the amount of material already consumed to deduct from stock.',
     waste_checkbox:'Deduct consumed material from stock',
@@ -1035,6 +1057,8 @@ const calcCommitted=(prints=[],excludeIds=[])=>{
   return map;
 };
 const REGIMI=['ordinario','forfettario','occasionale'];
+/* data locale YYYY-MM-DD (toISOString usa UTC: dopo mezzanotte darebbe il giorno prima) */
+const oggiISO=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const uid=()=>Math.random().toString(36).slice(2,9);
 const fmtG=v=>+(Math.round(+v*10)/10).toFixed(1).replace(/\.0$/,'');
 
@@ -1044,7 +1068,8 @@ const newSpool=()=>({id:'sp'+uid(),etichetta:'',peso_nominale:1000,residuo:1000,
 /* prezzo medio pesato; include storico archiviato (Opzione A) */
 const calcPrezzoMedio=(spools=[],fallback=0,storPrezzo=0,storQty=0)=>{
   const priced=spools.filter(s=>s.prezzo_kg!=null&&s.prezzo_kg>0);
-  const pesoFn=sp=>sp.stato==='esaurita'?+sp.peso_nominale:+sp.residuo;
+  /* pesa sui grammi ACQUISTATI: consumare filamento non deve cambiare il prezzo */
+  const pesoFn=sp=>+sp.peso_nominale||0;
   /* contributo spools attive+esaurite */
   const spoolsG=priced.reduce((s,sp)=>s+pesoFn(sp),0);
   const spoolsVal=priced.reduce((s,sp)=>s+(sp.prezzo_kg*pesoFn(sp)),0);
@@ -1055,6 +1080,8 @@ const calcPrezzoMedio=(spools=[],fallback=0,storPrezzo=0,storQty=0)=>{
   if(!totG)return+fallback||0;
   return(spoolsVal+storVal)/totG;
 };
+/* ricalcola m.prezzo dalle bobine/storico (se hanno un prezzo), altrimenti lo lascia invariato */
+const syncPrezzoMedio=m=>({...m,prezzo:calcPrezzoMedio(m.spools||[],m.prezzo,m.prezzo_storico_archiviato_kg,m.qty_storica_g)||m.prezzo});
 /* stock totale da spools */
 const calcStockFromSpools=(spools=[])=>spools.filter(s=>s.stato!=='esaurita').reduce((s,sp)=>s+sp.residuo,0);
 /* scala grammi dalle spools FIFO:
@@ -1086,6 +1113,29 @@ const deductFromSpools=(spools,grams)=>{
   }
   return{spools:updated,remaining:rem};/* esaurite mantennute in lista per storico */
 };
+/* restituisce grammi alle bobine: prima le aperte non piene, poi riapre un'esaurita (l'ultima della lista) */
+const returnToSpools=(spools,grams)=>{
+  let rem=grams;
+  const upd=spools.map(sp=>({...sp}));
+  const metti=sp=>{
+    const g=Math.min(rem,Math.max(0,(+sp.peso_nominale||0)-(+sp.residuo||0)));
+    if(g<=0)return;
+    sp.residuo=Math.round(((+sp.residuo||0)+g)*100)/100;sp.stato='aperta';rem-=g;
+  };
+  upd.filter(s=>s.stato==='aperta').sort((a,b)=>a.residuo-b.residuo).forEach(metti);
+  upd.filter(s=>s.stato==='esaurita').reverse().forEach(metti);
+  return upd;
+};
+/* somma i grammi per materiale: [{mat_id,peso_g}] senza doppioni */
+const sommaPerMat=list=>{
+  const m={};(list||[]).forEach(x=>{m[x.mat_id]=(m[x.mat_id]||0)+(+x.peso_g||0);});
+  return Object.entries(m).map(([mat_id,peso_g])=>({mat_id,peso_g}));
+};
+/* grammi davvero scalabili: non più di quanto c'è in magazzino */
+const scaricoReale=(list,mats)=>sommaPerMat(list).map(x=>({...x,peso_g:Math.min(x.peso_g,Math.max(0,+mats.find(m=>m.id===x.mat_id)?.stock||0))}));
+/* differenza tra il consumo dichiarato e quanto già scalato (>0 da scalare, <0 da restituire) */
+const diffScarico=(nuovo,scalato)=>sommaPerMat([...nuovo,...(scalato||[]).map(x=>({...x,peso_g:-x.peso_g}))])
+  .map(x=>({...x,peso_g:Math.round(x.peso_g*100)/100})).filter(x=>x.peso_g!==0);
 const TC={
   'PLA':'#4ade80','PLA+':'#22c55e','PETG':'#22d3ee','ABS':'#f87171','ABS+':'#e55555',
   'ASA':'#fb923c','TPU':'#a78bfa','PA (Nylon)':'#60a5fa','PC':'#94a3b8','PA6':'#f472b6',
@@ -1150,6 +1200,14 @@ const DS={
 };
 
 /* ══ FORMULA ══ */
+/* Stampa/modello fallito: contano solo tempo e filamento dichiarati (fallimento={ore,min,materials}).
+   Senza dati dichiarati restano i valori previsti. I servizi extra non si eseguono su un pezzo fallito. */
+const consumoEffettivo=m=>m.stato==='Fallita'&&m.fallimento
+  ?{...m,ore:m.fallimento.ore,min:m.fallimento.min,materials:m.fallimento.materials,servizi:[]}:m;
+/* materiali con il prezzo registrato aggiornato a quello di oggi (nuovi preventivi, "aggiorna prezzi") */
+const conPrezziAttuali=(modelli,mats)=>(modelli||[]).map(mod=>({...mod,materials:(mod.materials||[]).map(m=>{
+  const mat=mats.find(x=>x.id===m.mat_id);return{...m,prezzo_snapshot:mat?.prezzo??m.prezzo_snapshot};})}));
+/* il materiale vale al prezzo registrato (prezzo_snapshot), come nelle righe dei PDF; se manca, a quello di oggi */
 const calcCost = ({ modelli = [], c_kwh = 0.25, matsDb = [], corriere_prezzo = 0, printers = [] }) => {
   let matCost = 0;
   let energyCost = 0;
@@ -1157,12 +1215,12 @@ const calcCost = ({ modelli = [], c_kwh = 0.25, matsDb = [], corriere_prezzo = 0
   let mOp = 0;
   let serviziCost = 0;
 
-  modelli.forEach(modello => {
+  modelli.map(consumoEffettivo).forEach(modello => {
     if (modello.stato === 'Annullato') return;
-    const modMatCost = (modello.materials || []).reduce((s, { mat_id, peso_g = 0 }) => {
+    const modMatCost = (modello.materials || []).reduce((s, { mat_id, peso_g = 0, prezzo_snapshot }) => {
       const m = matsDb.find(x => x.id === mat_id);
       if (!m) return s;
-      const base = (m.prezzo / 1000) * (+peso_g || 0) * (1 + (+m.markup || 0) / 100);
+      const base = ((prezzo_snapshot ?? m.prezzo) / 1000) * (+peso_g || 0) * (1 + (+m.markup || 0) / 100);
       const failMult = 1 + (+m.fallimento_pct || 0) / 100;
       return s + base * failMult;
     }, 0);
@@ -1191,6 +1249,104 @@ const calcSale=(cost,markup,markup_extra,iva,ritenuta)=>{
   const ritenuta_amt=ritenuta?imponibile*0.20:0;
   return{imponibile,ivaAmt,ritenuta_amt,totale:imponibile+ivaAmt-ritenuta_amt};
 };
+
+/* ══ TOTALI PREVENTIVO ══
+   Lavori interni: tutto è costo. Preventivi cliente: il prezzo nasce solo dai modelli non falliti;
+   il costo delle stampe fallite (costo_fallite) resta a carico nostro e riduce il profitto. */
+const nonFallito=m=>m.stato!=='Fallita';
+const soloFallito=m=>m.stato==='Fallita';
+const calcTotali=(q,modelli,mats,printers,settings)=>{
+  const int=!!q.uso_interno;
+  const base={c_kwh:settings.c_kwh,matsDb:mats,printers};
+  const costs=calcCost({...base,modelli:int?modelli.map(m=>({...m,m_op:0,servizi:[]})):modelli.filter(nonFallito),corriere_prezzo:int?0:(+q.corriere_prezzo||0)});
+  const costo_fallite=calcCost({...base,modelli:modelli.filter(soloFallito).map(m=>int?{...m,m_op:0,servizi:[]}:m)}).total;
+  const ritenuta=!int&&!!q.ritenuta&&settings.regime==='occasionale';
+  const sale=calcSale(costs.total,int?0:q.markup,int?0:q.markup_extra,int?0:q.iva,ritenuta);
+  return{costs,sale,campi:{costo_prod:costs.total+(int?0:costo_fallite),costo_fallite,prezzo:sale.totale,imponibile:sale.imponibile,iva_amt:sale.ivaAmt,ritenuta_amt:sale.ritenuta_amt,cost_detail:costs}};
+};
+/* Riallinea i totali quando cambia UNA stampa, senza ricalcolare il resto con i prezzi di oggi */
+const riallineaTotali=(q,modelli,mats,printers,settings)=>{
+  const costo=(ms,corr=0)=>calcCost({modelli:ms,c_kwh:settings.c_kwh,matsDb:mats,corriere_prezzo:corr,printers}).total;
+  const vecchi=q.modelli||[];
+  const costo_fallite=costo(modelli.filter(soloFallito));
+  if(q.uso_interno){
+    const d=costo(modelli)-costo(vecchi);
+    return{...q,modelli,costo_fallite,costo_prod:(+q.costo_prod||0)+d,imponibile:(+q.imponibile||0)+d,prezzo:(+q.prezzo||0)+d};
+  }
+  /* costo_fallite assente = preventivo di versioni precedenti: i falliti erano ancora nel prezzo */
+  const esclusi=new Set(q.costo_fallite==null?[]:vecchi.filter(soloFallito).map(m=>m.id));
+  const prima=modelli.filter(m=>!esclusi.has(m.id)),dopo=modelli.filter(nonFallito);
+  let r=1;
+  if(prima.length!==dopo.length||prima.some(m=>!nonFallito(m))){
+    /* confronto a parità di dati previsti: qui i falliti valgono come se fossero da stampare */
+    const prev=ms=>costo(ms.map(m=>soloFallito(m)?{...m,stato:'In attesa'}:m),+q.corriere_prezzo||0);
+    const a=prev(prima);
+    if(!esclusi.size||a>0&&(+q.imponibile||0)>0)r=a>0?prev(dopo)/a:1;
+    else return{...q,modelli,...calcTotali(q,modelli,mats,printers,settings).campi};
+  }
+  const costoVend=(+q.costo_prod||0)-(+q.costo_fallite||0);
+  return{...q,modelli,costo_fallite,costo_prod:costoVend*r+costo_fallite,imponibile:(+q.imponibile||0)*r,iva_amt:(+q.iva_amt||0)*r,ritenuta_amt:(+q.ritenuta_amt||0)*r,prezzo:(+q.prezzo||0)*r};
+};
+/* Totali di un preventivo modificato mantenendo i costi registrati:
+   costo salvato + la sola differenza dovuta alle modifiche (tariffe e prezzi cambiati nel frattempo non pesano) */
+const totaliMantenendoCosti=(orig,f,modelli,mats,printers,settings)=>{
+  const o=orig.costo_fallite==null?riallineaTotali(orig,orig.modelli||[],mats,printers,settings):orig;
+  const prima=calcTotali(o,o.modelli||[],mats,printers,settings),dopo=calcTotali(f,modelli,mats,printers,settings);
+  const int=!!f.uso_interno,eraInt=!!o.uso_interno;
+  const costo_fallite=Math.max(0,(+o.costo_fallite||0)+dopo.campi.costo_fallite-prima.campi.costo_fallite);
+  const vend=(+o.costo_prod||0)-(eraInt?0:(+o.costo_fallite||0))+dopo.costs.total-prima.costs.total;
+  const det=Object.fromEntries(Object.keys(dopo.costs).map(k=>[k,(+(o.cost_detail?.[k]??prima.costs[k])||0)+dopo.costs[k]-prima.costs[k]]));
+  const sale=calcSale(vend,int?0:f.markup,int?0:f.markup_extra,int?0:f.iva,!int&&!!f.ritenuta&&settings.regime==='occasionale');
+  return{costo_prod:vend+(int?0:costo_fallite),costo_fallite,prezzo:sale.totale,imponibile:sale.imponibile,iva_amt:sale.ivaAmt,ritenuta_amt:sale.ritenuta_amt,cost_detail:{...det,total:vend}};
+};
+/* modelli da mostrare al cliente: i falliti non sono addebitati */
+const modelliAddebitati=(q,modelli)=>modelli.filter(m=>m.stato!=='Annullato'&&(q.costo_fallite==null||nonFallito(m)));
+
+/* ══ STATO PREVENTIVO ══
+   forzato=true: un preventivo con stampe fallite vale come completato, purché nessuna stampa sia ancora da fare */
+const tuttiConclusi=(modelli=[])=>{
+  const att=modelli.filter(m=>m.stato!=='Annullato');
+  return att.length>0&&att.every(m=>m.stato==='Completata'||m.stato==='Fallita');
+};
+const deriveQuoteStato=(modelli=[],forzato=false)=>{
+  const att=modelli.filter(m=>m.stato!=='Annullato');
+  if(att.length===0)return modelli.length>0?'Annullato':'In attesa';
+  if(att.every(m=>m.stato==='Completata'))return'Completato';
+  if(forzato&&tuttiConclusi(modelli))return'Completato';
+  if(att.some(m=>m.stato==='In corso'))return'Confermato';
+  return'In attesa';
+};
+/* riallinea lo stato; la forzatura decade se si aggiunge o riapre una stampa */
+const withQuoteStato=q=>{
+  const forz=!!q.completato_forzato&&tuttiConclusi(q.modelli)&&q.modelli.some(m=>m.stato==='Fallita');
+  return{...q,completato_forzato:forz,stato:deriveQuoteStato(q.modelli,forz)};
+};
+/* ══ RIGHE CLIENTE (PDF preventivo e ricevuta sintetica) ══
+   Importi per modello allineati all'imponibile salvato: la somma delle righe coincide sempre col totale */
+const calcRigheCliente=(q,modelli,mats,printers,c_kwh)=>{
+  const mk=(1+(+q.markup||0)/100)*(1+(+q.markup_extra||0)/100);
+  const cent=v=>Math.round((+v||0)*100);
+  const righe=modelli.map(mod=>{
+    const pr=printers.find(p=>p.id===mod.printer_id);
+    const h=(+mod.ore||0)+(+mod.min||0)/60;
+    const mat=(mod.materials||[]).reduce((s,{mat_id,peso_g,prezzo_snapshot})=>{
+      const m=mats.find(x=>x.id===mat_id);if(!m)return s;
+      return s+((prezzo_snapshot??m.prezzo)/1000)*(+peso_g||0)*(1+(+m.markup||0)/100)*(1+(+m.fallimento_pct||0)/100);
+    },0);
+    return{prod:(mat+h*(pr?.e_kwh||0)*(+c_kwh||0)+h*(pr?.a_h||0))*mk*100,
+      prep:cent((+mod.m_op||0)*mk),serv:cent((mod.servizi||[]).reduce((s,x)=>s+(+x.prezzo||0),0)*mk)};
+  });
+  const corriere=cent((+q.corriere_prezzo||0)*mk);
+  const sumProd=righe.reduce((s,r)=>s+r.prod,0);
+  const target=q.imponibile!=null?cent(q.imponibile)-corriere-righe.reduce((s,r)=>s+r.prep+r.serv,0):0;
+  const k=target>0&&sumProd>0?target/sumProd:1;
+  let acc=0,prev=0;
+  righe.forEach(r=>{acc+=r.prod*k;const tot=Math.round(acc);r.prod=tot-prev;prev=tot;});
+  return{righe:righe.map(r=>({prod:r.prod/100,prep:r.prep/100,serv:r.serv/100,tot:(r.prod+r.prep+r.serv)/100})),corriere:corriere/100};
+};
+/* elenco materiali di un modello per il cliente: solo i nomi, senza pesi, prezzi né maggiorazioni */
+const elencoMaterialiCliente=(mod,mats,lang)=>
+  [...new Set((mod.materials||[]).filter(x=>+x.peso_g>0).map(({mat_id})=>{const m=mats.find(x=>x.id===mat_id);return m?matNomeL(m,lang):null;}).filter(Boolean))];
 
 /* ══ QUOTE NUMBER ══ */
 const nextQN=(quotes=[],usedNums=[])=>{
@@ -1355,67 +1511,53 @@ const buildPdfHtml = (q, mats, printers, settings, isRicevuta = false, lang='it'
       ore: q.ore, min: q.min, m_op: q.m_op, servizi: q.servizi || [], stato: q.stato
     }];
     
-    const validModelli = modelliList.filter(m => m.stato !== 'Annullato');
+    const validModelli = isMasked ? modelliAddebitati(q, modelliList) : modelliList.filter(m => m.stato !== 'Annullato').map(consumoEffettivo);
     const costs = calcCost({modelli: validModelli, c_kwh: settings.c_kwh, matsDb: mats, corriere_prezzo: +q.corriere_prezzo || 0, printers});
     
-    const sale = calcSale(costs.total, q.markup, q.markup_extra, q.iva ?? settings.iva, q.ritenuta && regime === 'occasionale');
+    /* totali: quelli salvati nel preventivo (gli stessi mostrati nell'app), non ricalcolati con i prezzi di oggi */
+    const costoTot = q.costo_prod ?? costs.total;
+    const sale = q.imponibile != null
+      ? {imponibile:+q.imponibile, ivaAmt:+q.iva_amt||0, ritenuta_amt:+q.ritenuta_amt||0, totale:+q.prezzo||0}
+      : calcSale(costs.total, q.markup, q.markup_extra, q.iva ?? settings.iva, q.ritenuta && regime === 'occasionale');
+    const cliente = calcRigheCliente(q, validModelli, mats, printers, settings.c_kwh);
+    const langMat = settings.colori_en && lang === 'it' ? 'en' : lang;
+    const totLbl = lang === 'en' ? 'Total' : 'Totale';
     const notaR = regime === 'forfettario' ? (q.nota_forfettario ?? settings.nota_forfettario) : regime === 'occasionale' ? (q.nota_occasionale ?? settings.nota_occasionale) : '';
     const tipoDoc = isRicevuta ? t('pdf_receipt') : t('pdf_quote');
     const az = settings; const rs = az.ragione_sociale || az.azienda || '';
     
-    // Calcolo Moltiplicatore per inglobare il Markup
-    const mkMult = isMasked ? (1 + (+q.markup || 0) / 100) * (1 + (+q.markup_extra || 0) / 100) : 1;
 
     let dettagliHtml = '';
     
-    validModelli.forEach((mod) => {
+    validModelli.forEach((mod, iMod) => {
       const pr = printers.find(p => p.id === mod.printer_id);
       const t_h = (+mod.ore || 0) + (+mod.min || 0) / 60;
-      const nomeSafe = String(mod.nome_modello || 'Modello').toUpperCase();
+      const nomeSafe = String(mod.nome_modello || 'Modello').toUpperCase() + (!isMasked && soloFallito(mod) ? ` — ${t('st_fallita').toUpperCase()}${q.costo_fallite != null ? ` (${t('fail_not_charged')})` : ''}` : '');
       
       dettagliHtml += `<tr class="sub"><td colspan="3" style="font-weight:700; color:#f59e0b; padding-top:14px; padding-bottom:4px; font-size:11px;">${nomeSafe}</td></tr>`;
       
       if (isMasked) {
         // --- VERSIONE PER IL CLIENTE: RAGGRUPPATA A MACRO-VOCI ---
         
-        // 1. Calcolo voce "Produzione Additiva" (Materiale + Energia + Ammortamento)
-        let modMatCost = 0;
-        (mod.materials || []).forEach(({mat_id, peso_g, prezzo_snapshot}) => {
-          const mat = mats.find(m => m.id === mat_id);
-          if (mat) {
-             const p = prezzo_snapshot ?? mat.prezzo;
-             const mk = +mat.markup || 0;
-             modMatCost += ((p / 1000) * peso_g * (1 + mk / 100));
-          }
-        });
-        const modEnCost = t_h * (pr?.e_kwh || 0) * (+settings.c_kwh || 0);
-        const modAmCost = t_h * (pr?.a_h || 0);
-        const macroProduzione = (modMatCost + modEnCost + modAmCost) * mkMult;
-        
-        // 2. Calcolo voce "Preparazione Tecnica" (Manodopera)
-        const macroPrep = (+mod.m_op || 0) * mkMult;
+        const {prod: macroProduzione, prep: macroPrep, serv: macroServizi, tot: modTotale} = cliente.righe[iMod];
+        const matList = elencoMaterialiCliente(mod, mats, langMat);
         
         // Stampa le righe macro se hanno un costo
         if (macroPrep > 0) {
           dettagliHtml += `<tr><td>${t('pdf_prep')}</td><td style="color:#555">${t('pdf_prep_desc')}</td><td>€ ${macroPrep.toFixed(2)}</td></tr>`;
         }
         if (macroProduzione > 0) {
-          dettagliHtml += `<tr><td>${t('pdf_additive')}</td><td style="color:#555">${t('pdf_additive_desc')}</td><td>€ ${macroProduzione.toFixed(2)}</td></tr>`;
+          dettagliHtml += `<tr><td>${t('pdf_additive')}</td><td style="color:#555">${t('pdf_additive_desc')}${matList.map(x => `<div style="font-size:11px;color:#777;margin-top:2px">• ${x}</div>`).join('')}</td><td>€ ${macroProduzione.toFixed(2)}</td></tr>`;
         }
         
         // 3. Calcolo voce "Post-Processing" (Servizi extra sommati)
-        let macroServizi = 0;
         if (mod.servizi && mod.servizi.length > 0) {
-           mod.servizi.forEach(s => macroServizi += (+s.prezzo || 0));
-           macroServizi *= mkMult;
-           
            const nomiServizi = mod.servizi.map(s => s.nome).join(', ');
            dettagliHtml += `<tr><td>${t('pdf_post')}</td><td style="color:#555">${nomiServizi}</td><td>€ ${macroServizi.toFixed(2)}</td></tr>`;
         }
         // Totale parziale modello (versione cliente)
-        const modTotale = macroProduzione + macroPrep + macroServizi;
         if (validModelli.length > 1) {
-          dettagliHtml += `<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 10px 6px;">Totale ${nomeSafe}</td><td style="font-weight:700;color:#92400e;padding:4px 10px 6px;">€ ${modTotale.toFixed(2)}</td></tr>`;
+          dettagliHtml += `<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 10px 6px;">${totLbl} ${nomeSafe}</td><td style="font-weight:700;color:#92400e;padding:4px 10px 6px;">€ ${modTotale.toFixed(2)}</td></tr>`;
         }
         
       } else {
@@ -1426,7 +1568,7 @@ const buildPdfHtml = (q, mats, printers, settings, isRicevuta = false, lang='it'
           if (!mat) return;
           const p = prezzo_snapshot ?? mat.prezzo;
           const mk = +mat.markup || 0;
-          const costo = (p / 1000) * peso_g * (1 + mk / 100);
+          const costo = (p / 1000) * peso_g * (1 + mk / 100) * (1 + (+mat.fallimento_pct || 0) / 100);
           modTotaleInt += costo;
           dettagliHtml += `<tr><td>${t('pdf_row_mat')}</td><td style="color:#555">${mat.nome}${mat.codice ? ` [${mat.codice}]` : ''} · ${peso_g}g${mk > 0 ? ` (+${mk}% mk)` : ''}</td><td>€ ${costo.toFixed(2)}</td></tr>`;
         });
@@ -1447,21 +1589,21 @@ const buildPdfHtml = (q, mats, printers, settings, isRicevuta = false, lang='it'
         });
         // Totale parziale modello (versione interna)
         if (validModelli.length > 1) {
-          dettagliHtml += `<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 10px 6px;">Totale ${nomeSafe}</td><td style="font-weight:700;color:#92400e;padding:4px 10px 6px;">€ ${modTotaleInt.toFixed(2)}</td></tr>`;
+          dettagliHtml += `<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 10px 6px;">${totLbl} ${nomeSafe}</td><td style="font-weight:700;color:#92400e;padding:4px 10px 6px;">€ ${modTotaleInt.toFixed(2)}</td></tr>`;
         }
       }
     });
 
-    const cRowCost = (+q.corriere_prezzo || 0) * mkMult;
+    const cRowCost = isMasked ? cliente.corriere : (+q.corriere_prezzo || 0);
     const cRow = q.corriere_nome ? `<tr class="sub"><td colspan="3" style="font-weight:700; color:#f59e0b; padding-top:14px; padding-bottom:4px; font-size:11px;">${t('pdf_global')}</td></tr><tr><td>${t('pdf_shipping')}</td><td style="color:#555">${q.corriere_nome}</td><td>€ ${cRowCost.toFixed(2)}</td></tr>` : '';
     
-    const prodRow = !isMasked ? `<tr class="tot"><td colspan="2">${t('pdf_prod_total')}</td><td>€ ${costs.total.toFixed(2)}</td></tr>` : '';
+    const prodRow = !isMasked ? `<tr class="tot"><td colspan="2">${t('pdf_prod_total')}</td><td>€ ${costoTot.toFixed(2)}</td></tr>${+q.costo_fallite > 0 ? `<tr class="sub"><td colspan="2">${t('fail_of_which')}</td><td>€ ${(+q.costo_fallite).toFixed(2)}</td></tr>` : ''}` : '';
     const impLabel = isMasked ? t('q_taxable') : `${t('q_taxable')} (mk ${q.markup||0}%${q.markup_extra>0?` + extra ${q.markup_extra}%`:''})`;
     
     const ivaR = sale.ivaAmt > 0 ? `<tr class="sub"><td colspan="2">${t('pdf_iva')} ${q.iva ?? settings.iva}%</td><td>€ ${sale.ivaAmt.toFixed(2)}</td></tr>` : '';
     const ritR = sale.ritenuta_amt > 0 ? `<tr class="sub"><td colspan="2">${t('pdf_ritenuta')}</td><td style="color:#c0392b">- € ${sale.ritenuta_amt.toFixed(2)}</td></tr>` : '';
     
-    return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${tipoDoc} ${q.numero}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111;padding:40px;max-width:740px;margin:0 auto;font-size:13px}.hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;padding-bottom:14px;border-bottom:3px solid #f59e0b}h1{font-size:23px;font-weight:300;color:#f59e0b}.co{font-size:14px;font-weight:700}.sub-co{font-size:11px;color:#666;line-height:1.6}.sec{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#aaa;margin:14px 0 5px}table{width:100%;border-collapse:collapse}th{text-align:left;padding:6px 10px;background:#f5f5f5;font-size:10px;text-transform:uppercase;color:#888}td{padding:6px 10px;border-bottom:1px solid #f0f0f0;font-size:12px}td:last-child{text-align:right}.tot{background:#fff8e7;font-weight:700}.sub{background:#fafafa}.tot-box{background:#f59e0b;color:#fff;border-radius:9px;padding:15px 20px;text-align:center;margin-top:14px}.tot-box .v{font-size:28px;font-weight:700}.nota{font-size:11px;color:#555;margin-top:10px;padding:10px;background:#f9f9f9;border-radius:6px;line-height:1.7;white-space:pre-wrap}.pay-box{margin-top:10px;padding:10px;background:#f9f9f9;border-radius:6px;border-left:3px solid #f59e0b}.pay-title{font-size:11px;font-weight:700;color:#f59e0b;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}.pay-method{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #eee}.pay-method:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}.pay-name{font-size:11px;font-weight:700;color:#333;margin-bottom:2px}.pay-desc{font-size:10px;color:#666;white-space:pre-wrap;line-height:1.5}.foot{margin-top:26px;padding-top:8px;border-top:1px solid #eee;font-size:10px;color:#bbb;text-align:center}@media print{body{padding:20px}}</style></head><body><div class="hdr"><div>${az.logo?`<img src="${az.logo}" style="max-height:70px;max-width:180px;display:block;margin-bottom:8px" alt="">`:''}<h1>${tipoDoc}</h1><div style="color:#999;font-size:12px;margin-top:3px">N° ${q.numero} · ${q.data}${q.nome_progetto?` · ${q.nome_progetto}`:''}${q.validita&&!isRicevuta?` · ${t('pdf_valid')} ${q.validita} ${t('pdf_days')}`:''}</div></div><div><div class="co">${rs}</div><div class="sub-co">${az.indirizzo||''}${az.citta?`<br>${az.cap||''} ${az.citta}${az.provincia?` (${az.provincia})`:''}`:''}${az.piva?`<br>P.IVA: ${az.piva}`:''}${az.cf_azienda?`<br>CF: ${az.cf_azienda}`:''}${az.email_azienda?`<br>${az.email_azienda}`:''}</div></div></div>${q.cliente?`<div class="sec">${t('pdf_client')}</div><table><tr><td style="padding:8px 10px"><strong>${q.cliente}</strong>${q.email?`<br><span style="color:#666;font-size:11px">${q.email}</span>`:''}</td></tr></table>`:''}<div class="sec">${t('pdf_costs')}</div><table><thead><tr><th>${t('pdf_col_item')}</th><th>${t('pdf_col_detail')}</th><th style="text-align:right">€</th></tr></thead><tbody>${dettagliHtml}${cRow}${prodRow}</tbody></table><div class="sec">${t('pdf_summary')}</div><table><tbody><tr><td colspan="2">${impLabel}</td><td>€ ${sale.imponibile.toFixed(2)}</td></tr>${ivaR}${ritR}<tr class="tot"><td colspan="2">${t('pdf_total')}</td><td>€ ${sale.totale.toFixed(2)}</td></tr></tbody></table>${q.note?`<div class="nota"><strong>${t('pdf_notes')}:</strong> ${q.note}</div>`:''}${(q.metodi_pagamento||[]).length>0?`<div class="pay-box"><div class="pay-title">${t('pdf_payment')}</div>${q.metodi_pagamento.map(mp=>{const full=(settings.metodi_pagamento||[]).find(x=>x.id===mp.id);return`<div class="pay-method"><div class="pay-name">${mp.nome}</div>${full?.descrizione?`<div class="pay-desc">${full.descrizione}</div>`:''}</div>`;}).join('')}</div>`:''} ${notaR?`<div class="nota">${notaR}</div>`:''}<div class="foot">Print3D Manager · ${rs} · ${new Date().toLocaleDateString(lang==='en'?'en-GB':'it-IT')}</div><script>window.onload=()=>setTimeout(()=>window.print(),400);</script></body></html>`;
+    return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${tipoDoc} ${q.numero}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111;padding:40px;max-width:740px;margin:0 auto;font-size:13px}.hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;padding-bottom:14px;border-bottom:3px solid #f59e0b}h1{font-size:23px;font-weight:300;color:#f59e0b}.co{font-size:14px;font-weight:700}.sub-co{font-size:11px;color:#666;line-height:1.6}.sec{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#aaa;margin:14px 0 5px}table{width:100%;border-collapse:collapse}th{text-align:left;padding:6px 10px;background:#f5f5f5;font-size:10px;text-transform:uppercase;color:#888}td{padding:6px 10px;border-bottom:1px solid #f0f0f0;font-size:12px}td:last-child:not(:first-child){text-align:right}.tot{background:#fff8e7;font-weight:700}.sub{background:#fafafa}.tot-box{background:#f59e0b;color:#fff;border-radius:9px;padding:15px 20px;text-align:center;margin-top:14px}.tot-box .v{font-size:28px;font-weight:700}.nota{font-size:11px;color:#555;margin-top:10px;padding:10px;background:#f9f9f9;border-radius:6px;line-height:1.7;white-space:pre-wrap}.pay-box{margin-top:10px;padding:10px;background:#f9f9f9;border-radius:6px;border-left:3px solid #f59e0b}.pay-title{font-size:11px;font-weight:700;color:#f59e0b;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}.pay-method{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #eee}.pay-method:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}.pay-name{font-size:11px;font-weight:700;color:#333;margin-bottom:2px}.pay-desc{font-size:10px;color:#666;white-space:pre-wrap;line-height:1.5}.foot{margin-top:26px;padding-top:8px;border-top:1px solid #eee;font-size:10px;color:#bbb;text-align:center}@media print{body{padding:20px}}</style></head><body><div class="hdr"><div>${az.logo?`<img src="${az.logo}" style="max-height:70px;max-width:180px;display:block;margin-bottom:8px" alt="">`:''}<h1>${tipoDoc}</h1><div style="color:#999;font-size:12px;margin-top:3px">N° ${q.numero} · ${q.data}${q.nome_progetto?` · ${q.nome_progetto}`:''}${q.validita&&!isRicevuta?` · ${t('pdf_valid')} ${q.validita} ${t('pdf_days')}`:''}</div></div><div><div class="co">${rs}</div><div class="sub-co">${az.indirizzo||''}${az.citta?`<br>${az.cap||''} ${az.citta}${az.provincia?` (${az.provincia})`:''}`:''}${az.piva?`<br>P.IVA: ${az.piva}`:''}${az.cf_azienda?`<br>CF: ${az.cf_azienda}`:''}${az.email_azienda?`<br>${az.email_azienda}`:''}</div></div></div>${q.cliente?`<div class="sec">${t('pdf_client')}</div><table><tr><td style="padding:8px 10px"><strong>${q.cliente}</strong>${q.email?`<br><span style="color:#666;font-size:11px">${q.email}</span>`:''}</td></tr></table>`:''}<div class="sec">${t('pdf_costs')}</div><table><thead><tr><th>${t('pdf_col_item')}</th><th>${t('pdf_col_detail')}</th><th style="text-align:right">€</th></tr></thead><tbody>${dettagliHtml}${cRow}${prodRow}</tbody></table><div class="sec">${t('pdf_summary')}</div><table><tbody><tr><td colspan="2">${impLabel}</td><td>€ ${sale.imponibile.toFixed(2)}</td></tr>${ivaR}${ritR}<tr class="tot"><td colspan="2">${t('pdf_total')}</td><td>€ ${sale.totale.toFixed(2)}</td></tr></tbody></table>${q.note?`<div class="nota"><strong>${t('pdf_notes')}:</strong> ${q.note}</div>`:''}${(q.metodi_pagamento||[]).length>0?`<div class="pay-box"><div class="pay-title">${t('pdf_payment')}</div>${q.metodi_pagamento.map(mp=>{const full=(settings.metodi_pagamento||[]).find(x=>x.id===mp.id);return`<div class="pay-method"><div class="pay-name">${mp.nome}</div>${full?.descrizione?`<div class="pay-desc">${full.descrizione}</div>`:''}</div>`;}).join('')}</div>`:''} ${notaR?`<div class="nota">${notaR}</div>`:''}<div class="foot">Print3D Manager · ${rs} · ${new Date().toLocaleDateString(lang==='en'?'en-GB':'it-IT')}</div><script>window.onload=()=>setTimeout(()=>window.print(),400);</script></body></html>`;
   } catch (error) {
     console.error("Errore generazione PDF:", error);
     return `<html><body><h2 style="color:red">${t('pdf_error')}</h2><p>${error.message}</p></body></html>`;
@@ -1475,7 +1617,8 @@ const buildRicevutaHtml=(q,rcv,settings,lang='it',isSintetica=false,isBozza=fals
   const fmtD=d=>{if(!d)return'';try{const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`;}catch{return d;}};
   const fmtE2=n=>`${az.valuta||'€'} ${(+n||0).toFixed(2)}`;
   /* Importi */
-  const lordo=+(q.prezzo||0);
+  /* q.prezzo è già al netto della ritenuta: il lordo la riaggiunge, altrimenti verrebbe tolta due volte */
+  const lordo=(+q.prezzo||0)+(+q.ritenuta_amt||0);
   const extraSum=(rcv.righe_extra||[]).reduce((s,r)=>s+(+r.costo||0),0);
   const baseImponibile=lordo+extraSum;
   const regime=rcv.regime||settings.regime||'occasionale';
@@ -1494,45 +1637,41 @@ const buildRicevutaHtml=(q,rcv,settings,lang='it',isSintetica=false,isBozza=fals
   /* Header azienda */
   const azName=az.ragione_sociale||`${az.nome_referente||''} ${az.cognome_referente||''}`.trim()||'';
   const azAddr=[az.indirizzo,az.cap,az.citta,az.provincia].filter(Boolean).join(', ');
-  const azFisc=az.cf?`C.F.: ${az.cf}`:'';
+  const azCf=az.cf_azienda||az.cf;
+  const azFisc=[az.piva?`P.IVA: ${az.piva}`:'',azCf?`C.F.: ${azCf}`:''].filter(Boolean).join(' · ');
   const isAnnullata=rcv.annullata&&!isBozza;
   const numDisplay=isBozza?'—':rcv.numero||'—';
   const dateDisplay=isBozza?'—':fmtD(rcv.data_emissione)||'—';
   /* ── Dettaglio costi dal preventivo (dettagliata = interno, sintetica = cliente) ── */
-  const mkMult=isSintetica?(1+(+q.markup||0)/100)*(1+(+q.markup_extra||0)/100):1;
   const modelliList=q.modelli&&q.modelli.length>0?q.modelli:[{nome_modello:'Stampa',printer_id:q.printer_id,materials:q.materials||[],ore:q.ore,min:q.min,m_op:q.m_op,servizi:q.servizi||[],stato:q.stato}];
-  const validModelli=modelliList.filter(m=>m.stato!=='Annullato');
+  const validModelli=modelliAddebitati(q,modelliList);
+  const cliente=calcRigheCliente(q,validModelli,mats,printers,settings.c_kwh);
+  const totLbl=lang==='en'?'Total':'Totale';
   let dettagliHtml='';
-  validModelli.forEach(mod=>{
+  validModelli.forEach((mod,iMod)=>{
     const pr=printers.find(p=>p.id===mod.printer_id);
     const t_h=(+mod.ore||0)+(+mod.min||0)/60;
     const nomeSafe=String(mod.nome_modello||'Modello').toUpperCase();
     dettagliHtml+=`<tr style="background:#f9f6f0"><td colspan="3" style="font-weight:700;color:#b45309;padding:8px 10px 4px;font-size:11px">${nomeSafe}</td></tr>`;
     if(isSintetica){
-      let modMatCost=0;
-      (mod.materials||[]).forEach(({mat_id,peso_g,prezzo_snapshot})=>{const mat=mats.find(m=>m.id===mat_id);if(mat){const p=prezzo_snapshot??mat.prezzo;const mk=+mat.markup||0;modMatCost+=((p/1000)*peso_g*(1+mk/100));}});
-      const modEnCost=t_h*(pr?.e_kwh||0)*(+settings.c_kwh||0);
-      const modAmCost=t_h*(pr?.a_h||0);
-      const macroProd=(modMatCost+modEnCost+modAmCost)*mkMult;
-      const macroPrep=(+mod.m_op||0)*mkMult;
+      const{prod:macroProd,prep:macroPrep,serv:macroS,tot:modTot}=cliente.righe[iMod];
       if(macroPrep>0)dettagliHtml+=`<tr><td>${t('pdf_prep')}</td><td style="color:#666;font-size:11px">${t('pdf_prep_desc')}</td><td style="text-align:right">${fmtE2(macroPrep)}</td></tr>`;
       if(macroProd>0)dettagliHtml+=`<tr><td>${t('pdf_additive')}</td><td style="color:#666;font-size:11px">${t('pdf_additive_desc')}</td><td style="text-align:right">${fmtE2(macroProd)}</td></tr>`;
-      let macroS=0;
-      if(mod.servizi&&mod.servizi.length>0){macroS=mod.servizi.reduce((s,sv)=>s+(+sv.prezzo||0),0)*mkMult;dettagliHtml+=`<tr><td>${t('pdf_post')}</td><td style="color:#666;font-size:11px">${mod.servizi.map(s=>s.nome).join(', ')}</td><td style="text-align:right">${fmtE2(macroS)}</td></tr>`;}
-      if(validModelli.length>1){const modTot=macroProd+macroPrep+macroS;dettagliHtml+=`<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 6px 6px;">Totale ${nomeSafe}</td><td style="text-align:right;font-weight:700;color:#92400e;padding:4px 6px 6px;">${fmtE2(modTot)}</td></tr>`;}
+      if(mod.servizi&&mod.servizi.length>0){dettagliHtml+=`<tr><td>${t('pdf_post')}</td><td style="color:#666;font-size:11px">${mod.servizi.map(s=>s.nome).join(', ')}</td><td style="text-align:right">${fmtE2(macroS)}</td></tr>`;}
+      if(validModelli.length>1){dettagliHtml+=`<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 6px 6px;">${totLbl} ${nomeSafe}</td><td style="text-align:right;font-weight:700;color:#92400e;padding:4px 6px 6px;">${fmtE2(modTot)}</td></tr>`;}
     }else{
       let modTotInt=0;
-      (mod.materials||[]).forEach(({mat_id,peso_g,prezzo_snapshot})=>{const mat=mats.find(m=>m.id===mat_id);if(!mat)return;const p=prezzo_snapshot??mat.prezzo;const mk=+mat.markup||0;const c=(p/1000)*peso_g*(1+mk/100);modTotInt+=c;dettagliHtml+=`<tr><td>${t('pdf_row_mat')}</td><td style="color:#666;font-size:11px">${mat.nome}${mat.codice?` [${mat.codice}]`:''} · ${peso_g}g${mk>0?` (+${mk}% mk)`:''}</td><td style="text-align:right">${fmtE2(c)}</td></tr>`;});
+      (mod.materials||[]).forEach(({mat_id,peso_g,prezzo_snapshot})=>{const mat=mats.find(m=>m.id===mat_id);if(!mat)return;const p=prezzo_snapshot??mat.prezzo;const mk=+mat.markup||0;const c=(p/1000)*peso_g*(1+mk/100)*(1+(+mat.fallimento_pct||0)/100);modTotInt+=c;dettagliHtml+=`<tr><td>${t('pdf_row_mat')}</td><td style="color:#666;font-size:11px">${mat.nome}${mat.codice?` [${mat.codice}]`:''} · ${peso_g}g${mk>0?` (+${mk}% mk)`:''}</td><td style="text-align:right">${fmtE2(c)}</td></tr>`;});
       const enCost=t_h*(pr?.e_kwh||0)*(+settings.c_kwh||0);modTotInt+=enCost;
       dettagliHtml+=`<tr><td>${t('pdf_row_energy')}</td><td style="color:#666;font-size:11px">${t_h.toFixed(2)}h × ${pr?.e_kwh||0}kW × ${fmtE2(settings.c_kwh)}/kWh</td><td style="text-align:right">${fmtE2(enCost)}</td></tr>`;
       const amCost=t_h*(pr?.a_h||0);modTotInt+=amCost;
       dettagliHtml+=`<tr><td>${t('pdf_row_amort')}</td><td style="color:#666;font-size:11px">${t_h.toFixed(2)}h × ${fmtE2(pr?.a_h||0)}/h${pr?` — ${prNome(pr)}`:''}</td><td style="text-align:right">${fmtE2(amCost)}</td></tr>`;
       if(+mod.m_op>0){modTotInt+=(+mod.m_op);dettagliHtml+=`<tr><td>${t('pdf_row_labor')}</td><td></td><td style="text-align:right">${fmtE2(+mod.m_op)}</td></tr>`;}
       (mod.servizi||[]).forEach(s=>{const sp=+s.prezzo||0;modTotInt+=sp;dettagliHtml+=`<tr><td>${s.nome}</td><td></td><td style="text-align:right">${fmtE2(sp)}</td></tr>`;});
-      if(validModelli.length>1){dettagliHtml+=`<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 6px 6px;">Totale ${nomeSafe}</td><td style="text-align:right;font-weight:700;color:#92400e;padding:4px 6px 6px;">${fmtE2(modTotInt)}</td></tr>`;}
+      if(validModelli.length>1){dettagliHtml+=`<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 6px 6px;">${totLbl} ${nomeSafe}</td><td style="text-align:right;font-weight:700;color:#92400e;padding:4px 6px 6px;">${fmtE2(modTotInt)}</td></tr>`;}
     }
   });
-  if(q.corriere_nome){const cCost=(+q.corriere_prezzo||0)*mkMult;dettagliHtml+=`<tr style="background:#f9f6f0"><td colspan="3" style="font-weight:700;color:#b45309;padding:8px 10px 4px;font-size:11px">${t('pdf_global')}</td></tr><tr><td>${t('pdf_shipping')}</td><td style="color:#666;font-size:11px">${q.corriere_nome}</td><td style="text-align:right">${fmtE2(cCost)}</td></tr>`;}
+  if(q.corriere_nome){const cCost=isSintetica?cliente.corriere:(+q.corriere_prezzo||0);dettagliHtml+=`<tr style="background:#f9f6f0"><td colspan="3" style="font-weight:700;color:#b45309;padding:8px 10px 4px;font-size:11px">${t('pdf_global')}</td></tr><tr><td>${t('pdf_shipping')}</td><td style="color:#666;font-size:11px">${q.corriere_nome}</td><td style="text-align:right">${fmtE2(cCost)}</td></tr>`;}
   return`<!DOCTYPE html><html><head><meta charset="UTF-8">
 <title>${t('rcpt_title')} ${numDisplay}</title>
 <style>
@@ -1583,9 +1722,9 @@ ${isBozza?`<div class="draft-banner">📋 ${t('rcpt_draft_label')}</div>`:''}
   ${rcv.oggetto?`<div>${rcv.oggetto}</div>`:''}
   ${rcv.periodo?`<div style="margin-top:4px;color:#555"><em>${t('rcpt_period')}: ${rcv.periodo}</em></div>`:''}
 </div>
-<div class="section-title">${isSintetica?t('pdf_additive'):t('pdf_row_mat').replace('Materiale','Dettaglio costi')}</div>
+<div class="section-title">${isSintetica?t('pdf_additive'):t('pdf_costs')}</div>
 <table style="width:100%;border-collapse:collapse;margin-bottom:8px">
-  <thead><tr style="background:#f5f5f5"><th style="text-align:left;padding:5px 8px;font-size:10px;text-transform:uppercase;color:#888">Voce</th><th style="text-align:left;padding:5px 8px;font-size:10px;text-transform:uppercase;color:#888">Dettaglio</th><th style="text-align:right;padding:5px 8px;font-size:10px;text-transform:uppercase;color:#888">${az.valuta||'€'}</th></tr></thead>
+  <thead><tr style="background:#f5f5f5"><th style="text-align:left;padding:5px 8px;font-size:10px;text-transform:uppercase;color:#888">${t('pdf_col_item')}</th><th style="text-align:left;padding:5px 8px;font-size:10px;text-transform:uppercase;color:#888">${t('pdf_col_detail')}</th><th style="text-align:right;padding:5px 8px;font-size:10px;text-transform:uppercase;color:#888">${az.valuta||'€'}</th></tr></thead>
   <tbody>${dettagliHtml}</tbody>
 </table>
 <div class="section-title">${t('rcpt_amounts')}</div>
@@ -1947,7 +2086,7 @@ const migrateBackup=raw=>{
   const ver=raw._version?String(raw._version):'1';
   const notes=[];
   let{mats=[],prints=[],quotes=[],printers=[],settings={},usedNums=[],clients=[]}=raw;
-  mats=mats.map(migrateMat).map(m=>({...m,tipo_mat:TIPO_MAT_REMAP[m.tipo_mat]||m.tipo_mat}));prints=prints.map(migratePrint);quotes=quotes.map(migrateQuote);printers=printers.map(migratePrinter);
+  mats=mats.map(migrateMat).map(m=>({...m,tipo_mat:TIPO_MAT_REMAP[m.tipo_mat]||m.tipo_mat})).map(syncPrezzoMedio);prints=prints.map(migratePrint);quotes=quotes.map(migrateQuote);printers=printers.map(migratePrinter);
   if(!printers.length){printers=DP;notes.push('Stampanti default ripristinate.');}
   const nu=[...new Set([...usedNums,...quotes.map(q=>q.numero).filter(Boolean)])];
   const rawCorr=(settings.corrieri||DS.corrieri).map(c=>({servizio:'',...c}));
@@ -2067,7 +2206,7 @@ function DonutChart({data,totalLabel,centerValue,size=160}){
   </div>);
 }
 
-const MatRow=({row,index,mats,onChange,onRemove,canRemove,showSnap,committedMap,inFormUsageMap, disabled})=>{
+const MatRow=({row,index,mats,onChange,onRemove,canRemove,showSnap,usaSnap,committedMap,inFormUsageMap, disabled})=>{
   const {t,lang,colorLang}=useT();
   const fmtV=useFmt();
   const [srch,setSrch]=useState('');
@@ -2080,7 +2219,7 @@ const MatRow=({row,index,mats,onChange,onRemove,canRemove,showSnap,committedMap,
   },[row.peso_g]);
   const mat=mats.find(m=>m.id===row.mat_id);
   const hasM=mat&&(+mat.markup||0)>0;
-  const adjCost=mat?(mat.prezzo/1000)*(+row.peso_g||0)*(1+(+mat.markup||0)/100):0;
+  const adjCost=mat?(((usaSnap?row.prezzo_snapshot:null)??mat.prezzo)/1000)*(+row.peso_g||0)*(1+(+mat.markup||0)/100):0;
   const priceChanged=showSnap&&row.prezzo_snapshot!==undefined&&mat&&Math.abs(mat.prezzo-row.prezzo_snapshot)>0.001;
 
   /* stock dinamico */
@@ -2230,7 +2369,7 @@ function MatForm({init,settings,onSave,onClose}){
   /* Anteprima nome composto nella lingua corrente */
   const nomePreview=[f.materiale,f.tipo_mat,ncDisplay].filter(Boolean).join(' ')||'—';
   const hasPricedSpools=(f.spools||[]).some(sp=>sp.prezzo_kg>0);
-  const prezzoCalc=hasPricedSpools?calcPrezzoMedio(f.spools,f.prezzo_manuale||f.prezzo):null;
+  const prezzoCalc=hasPricedSpools?calcPrezzoMedio(f.spools,f.prezzo_manuale||f.prezzo,f.prezzo_storico_archiviato_kg,f.qty_storica_g):null;
   const handleSave=()=>{
     if(!f.materiale)return;
     const prezzo=prezzoCalc||+(f.prezzo_manuale||f.prezzo)||0;
@@ -2803,66 +2942,81 @@ function SpoolManager({mat,onSave,onClose}){
 }
 
 function WasteForm({print,mats,onSave,onClose}){
-  const {t}=useT();
-  const initQty=print.materials.map(m=>({mat_id:m.mat_id,peso_g:0}));
-  const [deduct,setDeduct]=useState(true);
-  const [qtys,setQtys]=useState(initQty);
-  const setQ=(i,v)=>setQtys(q=>q.map((x,j)=>j===i?{...x,peso_g:Math.max(0,+v)}:x));
+  const {t,colorLang}=useT();
+  const fd=print.fallimento;
+  /* scalato noto → il magazzino si adegua alla differenza; ignoto (versioni precedenti) → non si tocca */
+  const scalato=print.scalato&&(print.waste_deducted||print.stock_deducted)?print.scalato:null;
+  const giaScalato=!!(print.waste_deducted||print.stock_deducted);
+  const [ore,setOre]=useState(fd?fd.ore:'');
+  const [min,setMin]=useState(fd?fd.min:'');
+  const [deduct,setDeduct]=useState(!giaScalato&&!fd);
+  const [qtys,setQtys]=useState(()=>print.materials.map((m,i)=>({...m,peso_g:fd?(fd.materials?.[i]?.peso_g??0):''})));
+  const [err,setErr]=useState('');
+  const setQ=(i,v)=>setQtys(q=>q.map((x,j)=>j===i?{...x,peso_g:v}:x));
+  const salva=()=>{
+    /* minuti oltre 59 diventano ore */
+    const tot=Math.round(Math.max(0,+ore||0)*60+Math.max(0,+min||0));
+    const materials=qtys.map(x=>({...x,peso_g:Math.max(0,+x.peso_g||0)}));
+    if(tot<=0){setErr(t('fail_err_time'));return;}
+    if(qtys.some(x=>x.peso_g==='')){setErr(t('fail_err_grams'));return;}
+    onSave({ore:Math.floor(tot/60),min:tot%60,materials},giaScalato?!!scalato:deduct);
+  };
   return(
     <div>
       <div style={{color:C.t2,fontSize:'0.85rem',marginBottom:'0.875rem',lineHeight:1.5}}>
-        La stampa <strong style={{color:C.t}}>{print.nome}</strong> è stata dichiarata <span style={{color:C.err,fontWeight:600}}>{t('waste_failed_label')}</span>.<br/>
-        <span style={{color:C.t3,fontSize:'0.78rem'}}>{t('waste_intro')}</span>
+        <strong style={{color:C.t}}>{print.nome}</strong> — <span style={{color:C.err,fontWeight:600}}>{t('waste_failed_label')}</span><br/>
+        <span style={{color:C.t3,fontSize:'0.78rem'}}>{t('fail_intro')}</span>
       </div>
-      <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:'0.75rem',background:C.s2,borderRadius:6,padding:'0.5rem 0.75rem'}}>
-        <input type="checkbox" id="waste_chk" checked={deduct} onChange={e=>setDeduct(e.target.checked)} style={{accentColor:C.err,cursor:'pointer',width:14,height:14}}/>
-        <label htmlFor="waste_chk" style={{color:C.t,fontSize:'0.85rem',cursor:'pointer'}}>{t('waste_checkbox')}</label>
+      <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('fail_after')}</div>
+      <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:'0.875rem',background:C.s2,borderRadius:6,padding:'0.5rem 0.625rem'}}>
+        <Inp type="number" v={ore} set={v=>{setOre(v);setErr('');}} ph="0" style={{width:64}}/><span style={{color:C.t3,fontSize:'0.8rem'}}>h</span>
+        <Inp type="number" v={min} set={v=>{setMin(v);setErr('');}} ph="0" style={{width:64}}/><span style={{color:C.t3,fontSize:'0.8rem'}}>min</span>
+        <span style={{color:C.t3,fontSize:'0.72rem',marginLeft:'auto'}}>{t('waste_expected')}: <strong style={{color:C.t2}}>{+print.ore||0}h {+print.min||0}m</strong></span>
       </div>
-      {deduct&&(
-        <div style={{display:'flex',flexDirection:'column',gap:6,marginBottom:'0.875rem'}}>
-          {print.materials.map((m,i)=>{
-            const mat=mats.find(x=>x.id===m.mat_id);
-            const stk=mat?.stock??0;
-            const stkClr=stk<=0?C.err:stk<(mat?.soglia||200)?C.warn:C.ok;
-            return(
-              <div key={i} style={{background:C.s2,borderRadius:6,padding:'0.4rem 0.625rem'}}>
-                <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:4}}>
-                  {mat&&<div style={{width:8,height:8,borderRadius:'50%',background:mat.colore,flexShrink:0}}/>}
-                  <span style={{color:C.t,fontSize:'0.82rem',flex:1}}>{mat?.nome||t('waste_unknown_mat')}</span>
-                  <span style={{color:C.t3,fontSize:'0.72rem'}}>{t('waste_expected')}: <strong style={{color:C.t2}}>{fmtG(m.peso_g)}g</strong></span>
-                  <span style={{color:stkClr,fontSize:'0.72rem'}}>{t('stock')}: <strong>{fmtG(stk)}g</strong></span>
-                </div>
-                <div style={{display:'flex',alignItems:'center',gap:6}}>
-                  <label style={{color:C.t3,fontSize:'0.75rem',minWidth:120}}>{t('waste_consumed_label')}:</label>
-                  <input type="number" value={qtys[i].peso_g} min={0} max={m.peso_g} onChange={e=>setQ(i,e.target.value)}
-                    style={{...inp,width:80,padding:'0.2rem 0.4rem',fontSize:'0.82rem'}}/>
-                  <button onClick={()=>setQ(i,Math.min(m.peso_g,stk))} style={{background:'none',border:`1px solid ${C.b}`,color:C.t3,borderRadius:4,padding:'2px 7px',cursor:'pointer',fontSize:'0.72rem',fontFamily:'inherit'}}>Max</button>
-                  {qtys[i].peso_g>0&&<span style={{color:C.t3,fontSize:'0.72rem'}}>{t('waste_new_stock')}: {Math.max(0,stk-qtys[i].peso_g)}g</span>}
-                </div>
-              </div>
-            );
-          })}
+      <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('fail_used')}</div>
+      <div style={{display:'flex',flexDirection:'column',gap:6,marginBottom:'0.875rem'}}>
+        {print.materials.map((m,i)=>{
+          const mat=mats.find(x=>x.id===m.mat_id);
+          return(
+            <div key={i} style={{background:C.s2,borderRadius:6,padding:'0.4rem 0.625rem',display:'flex',alignItems:'center',gap:8}}>
+              <div style={{width:9,height:9,borderRadius:'50%',background:mat?.colore||C.t3,border:`1px solid ${C.b}`,flexShrink:0}}/>
+              <span style={{color:C.t,fontSize:'0.82rem',flex:1,minWidth:0}}>{mat?matNomeL(mat,colorLang):t('waste_unknown_mat')}</span>
+              <span style={{color:C.t3,fontSize:'0.7rem',textAlign:'right',whiteSpace:'nowrap'}}>{t('waste_expected')}: <strong style={{color:C.t2}}>{fmtG(m.peso_g)}g</strong>{mat&&<><br/>{t('stock')}: {fmtG(mat.stock)}g</>}</span>
+              <Inp type="number" v={qtys[i].peso_g} set={v=>{setQ(i,v);setErr('');}} ph="g" style={{width:72}}/><span style={{color:C.t3,fontSize:'0.8rem'}}>g</span>
+            </div>
+          );
+        })}
+        <div style={{color:C.t3,fontSize:'0.72rem'}}>{t('fail_zero_hint')}</div>
+      </div>
+      {giaScalato
+        ?<div style={{color:C.t2,background:C.s2,borderRadius:6,padding:'0.5rem 0.75rem',fontSize:'0.78rem',marginBottom:'0.75rem',lineHeight:1.5}}>
+          {t(scalato?'fail_adjust':'fail_already')}
+          {scalato&&qtys.every(x=>x.peso_g!=='')&&diffScarico(qtys,scalato).map(d=>{const m=mats.find(x=>x.id===d.mat_id);return(
+            <div key={d.mat_id} style={{color:C.t}}>{m?matNomeL(m,colorLang):'?'}: <strong style={{color:d.peso_g>0?C.warn:C.ok}}>{d.peso_g>0?'−':'+'}{fmtG(Math.abs(d.peso_g))}g</strong> {t(d.peso_g>0?'fail_adj_out':'fail_adj_in')}</div>);})}
         </div>
-      )}
+        :<div style={{display:'flex',alignItems:'center',gap:8,marginBottom:'0.75rem',background:C.s2,borderRadius:6,padding:'0.5rem 0.75rem'}}>
+          <input type="checkbox" id="waste_chk" checked={deduct} onChange={e=>setDeduct(e.target.checked)} style={{accentColor:C.err,cursor:'pointer',width:14,height:14}}/>
+          <label htmlFor="waste_chk" style={{color:C.t,fontSize:'0.85rem',cursor:'pointer'}}>{t('waste_checkbox')}</label>
+        </div>}
+      {err&&<div style={{color:C.err,fontSize:'0.8rem',marginBottom:'0.6rem'}}>{err}</div>}
       <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}>
-        <Btn onClick={()=>onSave(false,[])}>{t('waste_skip')}</Btn>
-        {deduct&&<Btn onClick={()=>onSave(true,qtys)} variant="dan"><Trash2 size={13}/>{t('waste_scale')}</Btn>}
-        {!deduct&&<Btn onClick={()=>onSave(false,[])} variant="pri">{t('waste_confirm')}</Btn>}
+        <Btn onClick={onClose}>{t('fail_later')}</Btn>
+        <Btn onClick={salva} variant="pri">{t('fail_save')}</Btn>
       </div>
     </div>
   );
 }
 
-function PrintForm({mats,printers,settings,quotes,prints,init,isEdit,onSave,onClose}){
-  const {t}=useT();
+function PrintForm({mats,printers,settings,quotes,prints,init,isEdit,onSave,onClose,onEditFail}){
+  const {t,colorLang}=useT();
   const fmtV=useFmt();
-  const [f,setF]=useState(()=>init||{nome:'',data:new Date().toISOString().slice(0,10),printer_id:printers[0]?.id||'',materials:[{mat_id:mats[0]?.id||'',peso_g:20}],ore:1,min:0,stato:'In attesa',cliente:'',note:'',m_op:+(settings.m_op_default)||5,quote_id:null,stock_deducted:false,waste_deducted:false});
+  const [f,setF]=useState(()=>init||{nome:'',data:oggiISO(),printer_id:printers[0]?.id||'',materials:[{mat_id:mats[0]?.id||'',peso_g:20}],ore:1,min:0,stato:'In attesa',cliente:'',note:'',m_op:+(settings.m_op_default)||5,quote_id:null,stock_deducted:false,waste_deducted:false});
   const s=(k,v)=>setF(p=>({...p,[k]:v}));
   
   const committedMap=calcCommitted(prints||[],init?.id?[init.id]:[]);
   const inFormUsageMap=f.materials.reduce((acc,m)=>{acc[m.mat_id]=(acc[m.mat_id]||0)+(+m.peso_g||0);return acc;},{});
   
-  const chg=(i,k,v)=>{const ms=[...f.materials];ms[i]={...ms[i],[k]:v};s('materials',ms);};
+  const chg=(i,k,v)=>{const ms=[...f.materials];ms[i]={...ms[i],[k]:v};if(k==='mat_id')ms[i].prezzo_snapshot=mats.find(x=>x.id===v)?.prezzo;s('materials',ms);};
   const lQ=f.quote_id?quotes.find(q=>q.id===f.quote_id):null;
 
   // --- RECUPERO SERVIZI EXTRA DAL PREVENTIVO ---
@@ -2871,7 +3025,7 @@ function PrintForm({mats,printers,settings,quotes,prints,init,isEdit,onSave,onCl
   const myServizi = linkedMod ? (linkedMod.servizi || []) : [];
 
   // Calcoliamo i costi IN TEMPO REALE (inclusi i servizi extra, ma ESCLUSI corriere e markup)
-  const modelloTmp=[{printer_id:f.printer_id,materials:f.materials,ore:f.ore,min:f.min,m_op:+f.m_op||0,servizi:myServizi,stato:'In attesa'}];
+  const modelloTmp=[{printer_id:f.printer_id,materials:f.materials,ore:f.ore,min:f.min,m_op:+f.m_op||0,servizi:myServizi,stato:f.stato,fallimento:f.fallimento}];
   const costs=calcCost({modelli:modelloTmp,c_kwh:settings.c_kwh,matsDb:mats,corriere_prezzo:0,printers});
 
   // --- LOGICHE DI BLOCCO ---
@@ -2917,7 +3071,7 @@ function PrintForm({mats,printers,settings,quotes,prints,init,isEdit,onSave,onCl
       <div style={{margin:'0.4rem 0'}}>
         <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('print_form_materials')}</div>
         {f.materials.map((row,i)=>(
-          <MatRow 
+          <MatRow usaSnap 
             key={i} 
             row={row} 
             index={i} 
@@ -2946,6 +3100,20 @@ function PrintForm({mats,printers,settings,quotes,prints,init,isEdit,onSave,onCl
       
       <F label={t('notes')}><Inp v={f.note} set={v=>s('note',v)} ph={t('print_note_ph')} disabled={rcptLocked}/></F>
       
+      {/* FALLIMENTO: tempo e filamento dichiarati */}
+      {isEdit&&init.stato==='Fallita'&&f.stato==='Fallita'&&(
+        <div style={{background:C.errBg,border:`1px solid ${C.errBr}`,borderRadius:8,padding:'0.6rem 0.75rem',marginBottom:'0.5rem',display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
+          <div style={{fontSize:'0.78rem',color:C.t2,lineHeight:1.5}}>
+            <div style={{color:C.err,fontWeight:600}}>{t('fail_box')}</div>
+            {f.fallimento
+              ?<>{t('fail_after')} <strong style={{color:C.t}}>{f.fallimento.ore}h {f.fallimento.min}m</strong> · {f.fallimento.materials.filter(m=>+m.peso_g>0).map(m=>{const x=mats.find(y=>y.id===m.mat_id);return`${x?matNomeL(x,colorLang):'?'} ${fmtG(m.peso_g)}g`;}).join(' · ')||'0g'}</>
+              :t('fail_missing')}
+          </div>
+          {!rcptLocked&&onEditFail&&<Btn onClick={onEditFail} sm variant="dan">{t(f.fallimento?'fail_edit':'fail_enter')}</Btn>}
+        </div>
+      )}
+      {isEdit&&init.fallimento&&f.stato!=='Fallita'&&<div style={{background:C.warnBg,border:`1px solid ${C.warnBr}`,borderRadius:6,padding:'0.4rem 0.75rem',fontSize:'0.75rem',color:C.warn,marginBottom:'0.4rem'}}>{t('fail_reset_warn')}</div>}
+
       {/* DETTAGLIO COSTI IN TEMPO REALE */}
       {isEdit&&(
         <div style={{background:C.s2,border:`1px solid ${C.b}`,borderRadius:8,padding:'0.75rem',marginBottom:'0.4rem'}}>
@@ -2999,9 +3167,10 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
   const initModelli = init?.modelli?.length > 0 ? init.modelli : [defaultModello];
   const isInternalInit = init?.uso_interno || false;
 
-  const [f,setF]=useState(init||{
+  /* copia profonda: senza, le modifiche annullate restavano comunque nel preventivo */
+  const [f,setF]=useState(()=>init?structuredClone(init):{
     numero: isEdit?(init?.numero||''):(isInternalInit?nextINT(quotes,usedNums):nextQN(quotes,usedNums)),
-    data:new Date().toISOString().slice(0,10),
+    data:oggiISO(),
     client_id:'',cliente:'',email:'',telefono:'',
     nome_progetto:'',
     modelli:initModelli,
@@ -3042,15 +3211,16 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
   const selCl=cid=>{ss('client_id',cid);const cl=clients.find(c=>c.id===cid);if(cl){ss('cliente',[cl.nome,cl.cognome].filter(Boolean).join(' ')+(cl.azienda?` (${cl.azienda})`:''));ss('email',cl.email||'');ss('telefono',cl.telefono||'');}};
   const selCorr=cid=>{const cr=(settings.corrieri||[]).find(c=>c.id===cid);ss('corriere_id',cid);ss('corriere_nome',cr?[cr.nome,cr.servizio].filter(Boolean).join(' — '):'');ss('corriere_prezzo',+cr?.prezzo||0);};
 
-  const costsModelli=f.uso_interno?f.modelli.map(m=>({...m,m_op:0,servizi:[]})):f.modelli;
-  const costs=calcCost({modelli:costsModelli, c_kwh:settings.c_kwh, matsDb:mats, corriere_prezzo:f.uso_interno?0:(+f.corriere_prezzo||0), printers});
+  /* anteprima ai prezzi di oggi: al salvataggio si sceglie se mantenere quelli registrati */
+  const totali=calcTotali(f,conPrezziAttuali(f.modelli,mats),mats,printers,settings);
+  const costs=totali.costs;
   /* stock impegnato: escludi le stampe già collegate a questo preventivo (in modifica) */
   const excludedPrintIds=isEdit&&init?.id?(prints||[]).filter(p=>p.quote_id===init.id).map(p=>p.id):[];
   const committedMap=calcCommitted(prints||[],excludedPrintIds);
-  /* inFormUsageMap: grammi per mat_id nei modelli NON completati
-     (i Completati hanno già scalato lo stock via applyStock, non vanno contati di nuovo) */
+  /* inFormUsageMap: grammi per mat_id nei soli modelli ancora da stampare
+     (Completati e Falliti hanno già scalato lo stock, non vanno contati di nuovo) */
   const inFormUsageMap=f.modelli
-    .filter(mod=>mod.stato!=='Completata')
+    .filter(mod=>['In attesa','In corso'].includes(mod.stato))
     .reduce((acc,mod)=>{
       (mod.materials||[]).forEach(m=>{acc[m.mat_id]=(acc[m.mat_id]||0)+(+m.peso_g||0);});
       return acc;
@@ -3139,20 +3309,17 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
     setRemoveConfirm(null);
   };
 
-  const handleSave=()=>{
+  const [scegliCosti,setScegliCosti]=useState(null); // {registrati, attuali} quando tariffe o prezzi sono cambiati
+  const handleSave=(scelta)=>{
     if(!f.cliente){setNumErr('Inserisci il cliente');return;}
     if(!isEdit&&isQNUsed(f.numero,quotes,usedNums)){setNumErr(`Numero "${f.numero}" già usato`);return;}
     setNumErr('');
-
-    let qStato = 'In attesa';
-    const nonAnnullati = f.modelli.filter(m => m.stato !== 'Annullato');
-    if (nonAnnullati.length > 0) {
-      if (nonAnnullati.every(m => m.stato === 'Completata')) qStato = 'Completato';
-      else if (nonAnnullati.some(m => m.stato === 'In corso')) qStato = 'Confermato';
-      else if (nonAnnullati.some(m => m.stato === 'Fallita')) qStato = 'In attesa';
-    } else if (f.modelli.length > 0) {
-      qStato = 'Annullato';
+    /* preventivo esistente: se tariffe o prezzi sono cambiati da quando è stato calcolato, chiedi prima di ricalcolare */
+    if(isEdit&&!scelta){
+      const registrati=totaliMantenendoCosti(init,f,f.modelli,mats,printers,settings);
+      if(Math.abs(registrati.costo_prod-totali.campi.costo_prod)>=0.005){setScegliCosti({registrati,attuali:totali.campi});return;}
     }
+    const mantieni=scelta==='mantieni';
 
     const mWithSnap = f.modelli.map(mod => {
       const {_isNew, ...modClean} = mod;
@@ -3161,26 +3328,22 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
         m_op: f.uso_interno ? 0 : modClean.m_op,
         servizi: f.uso_interno ? [] : modClean.servizi,
         materials: modClean.materials.map(m => {
-          if(m.prezzo_snapshot!==undefined) return m;
+          /* i costi qui sotto usano il prezzo attuale: lo snapshot deve essere lo stesso */
           const mat=mats.find(x=>x.id===m.mat_id);
-          return {...m, prezzo_snapshot: mat?.prezzo};
+          return {...m, prezzo_snapshot: mantieni ? (m.prezzo_snapshot ?? mat?.prezzo) : (mat?.prezzo ?? m.prezzo_snapshot)};
         })
       };
     });
 
     /* per uso interno markup/iva/corriere sempre azzerati */
-    const effMarkup = f.uso_interno ? 0 : f.markup;
-    const effMarkupExtra = f.uso_interno ? 0 : f.markup_extra;
-    const effIva = f.uso_interno ? 0 : f.iva;
-    const effRitenuta = f.uso_interno ? false : (f.ritenuta&&settings.regime==='occasionale');
-    const sale=calcSale(costs.total,effMarkup,effMarkupExtra,effIva,effRitenuta);
-    onSave({...f, modelli: mWithSnap, stato: isEdit ? f.stato : qStato,
-      markup:effMarkup, markup_extra:effMarkupExtra, iva:effIva, ritenuta:effRitenuta&&settings.regime==='occasionale',
-      costo_prod:costs.total, prezzo:sale.totale, imponibile:sale.imponibile,
-      iva_amt:sale.ivaAmt, ritenuta_amt:sale.ritenuta_amt, cost_detail:costs});
+    onSave({...withQuoteStato({...f, modelli: mWithSnap}),
+      markup:f.uso_interno?0:f.markup, markup_extra:f.uso_interno?0:f.markup_extra, iva:f.uso_interno?0:f.iva,
+      ritenuta:!f.uso_interno&&!!f.ritenuta&&settings.regime==='occasionale',
+      ...(mantieni?totaliMantenendoCosti(init,f,mWithSnap,mats,printers,settings):calcTotali(f,mWithSnap,mats,printers,settings).campi),
+      ...(mantieni?{_mantieniCosti:true}:{})});
   };
 
-  const sale=calcSale(costs.total,f.uso_interno?0:+f.markup||0,f.uso_interno?0:+f.markup_extra||0,f.uso_interno?0:f.iva,(!f.uso_interno)&&f.ritenuta&&settings.regime==='occasionale');
+  const sale=totali.sale;
 
   return(<div>
     {/* ── Dialog conferma rimozione modello con stampa collegata ── */}
@@ -3193,6 +3356,24 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
             <Btn onClick={()=>confirmRemoveModello(true)} variant="dan"><Trash2 size={13}/>{t('q_remove_model_del_print')}</Btn>
             <Btn onClick={()=>confirmRemoveModello(false)} variant="sec">{t('q_remove_model_keep_print')}</Btn>
             <Btn onClick={()=>setRemoveConfirm(null)}>{t('q_remove_model_cancel')}</Btn>
+          </div>
+        </div>
+      </div>
+    )}
+    {/* ── Tariffe/prezzi cambiati: mantenere i costi registrati o ricalcolare? ── */}
+    {scegliCosti&&(
+      <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}}>
+        <div role="dialog" aria-label={t('q_rates_title')} style={{background:C.s1,border:`1px solid ${C.warnBr}`,borderRadius:10,padding:'1.25rem 1.5rem',maxWidth:460,width:'92%',boxShadow:'0 8px 32px rgba(0,0,0,0.35)'}}>
+          <div style={{color:C.warn,fontWeight:600,fontSize:'1rem',marginBottom:'0.5rem',display:'flex',alignItems:'center',gap:6}}><AlertTriangle size={16}/>{t('q_rates_title')}</div>
+          <div style={{color:C.t2,fontSize:'0.84rem',marginBottom:'0.875rem',lineHeight:1.5}}>{t('q_rates_body')}</div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr auto auto',gap:'5px 18px',background:C.s2,borderRadius:7,padding:'0.6rem 0.875rem',marginBottom:'1rem',fontSize:'0.82rem',color:C.t2}}>
+            <span/><strong style={{textAlign:'right'}}>{t('q_rates_col_old')}</strong><strong style={{textAlign:'right'}}>{t('q_rates_col_new')}</strong>
+            {[[t('q_rates_cost'),'costo_prod'],...(f.uso_interno?[]:[[t('q_rates_price'),'prezzo']])].map(([l,k])=><Fragment key={k}><span>{l}</span><span style={{color:C.t,textAlign:'right'}}>{fmtV(scegliCosti.registrati[k])}</span><span style={{color:C.t,textAlign:'right'}}>{fmtV(scegliCosti.attuali[k])}</span></Fragment>)}
+          </div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}>
+            <Btn onClick={()=>setScegliCosti(null)}>{t('cancel')}</Btn>
+            <Btn onClick={()=>handleSave('ricalcola')} variant="warn">{t('q_rates_recalc')}</Btn>
+            <Btn onClick={()=>handleSave('mantieni')} variant="pri">{t('q_rates_keep')}</Btn>
           </div>
         </div>
       </div>
@@ -3344,31 +3525,66 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
     <F label={t('q_global_notes')}><Inp v={f.note} set={v=>ss('note',v)} ph={t('q_notes_ph')}/></F>
     
     <CostBox costs={costs} markup={f.uso_interno?0:(+f.markup||0)} markup_extra={f.uso_interno?0:(+f.markup_extra||0)} iva={f.uso_interno?0:f.iva} ritenuta_flag={(!f.uso_interno)&&f.ritenuta&&settings.regime==='occasionale'} uso_interno={f.uso_interno}/>
+    {!f.uso_interno&&totali.campi.costo_fallite>0&&<div style={{background:C.errBg,border:`1px solid ${C.errBr}`,borderRadius:6,padding:'0.4rem 0.75rem',fontSize:'0.78rem',color:C.err,display:'flex',justifyContent:'space-between',marginBottom:'0.4rem'}}><span>{t('fail_cost')}</span><strong>{fmtV(totali.campi.costo_fallite)}</strong></div>}
     
-    {!f.uso_interno&&<div style={{background:C.purpleBg,border:`1px solid ${C.purpleBr}`,borderRadius:8,padding:'0.7rem 1rem',display:'flex',justifyContent:'space-between',alignItems:'center',margin:'0.5rem 0'}}><div><div style={{color:C.t3,fontSize:'0.72rem'}}>{t('q_taxable')} (mk {f.markup}%{f.markup_extra>0?` + extra ${f.markup_extra}%`:''})</div><div style={{color:C.purple,fontWeight:700,fontSize:'1.3rem'}}>{fmtV(sale.totale)}</div></div><div style={{textAlign:'right'}}><div style={{color:C.t3,fontSize:'0.72rem'}}>{t('q_gross')}</div><div style={{color:C.t2,fontWeight:600}}>{fmtV(sale.imponibile-costs.total)}</div></div></div>}
+    {!f.uso_interno&&<div style={{background:C.purpleBg,border:`1px solid ${C.purpleBr}`,borderRadius:8,padding:'0.7rem 1rem',display:'flex',justifyContent:'space-between',alignItems:'center',margin:'0.5rem 0'}}><div><div style={{color:C.t3,fontSize:'0.72rem'}}>{t('q_taxable')} (mk {f.markup}%{f.markup_extra>0?` + extra ${f.markup_extra}%`:''})</div><div style={{color:C.purple,fontWeight:700,fontSize:'1.3rem'}}>{fmtV(sale.totale)}</div></div><div style={{textAlign:'right'}}><div style={{color:C.t3,fontSize:'0.72rem'}}>{t('q_gross')}</div><div style={{color:C.t2,fontWeight:600}}>{fmtV(sale.imponibile-totali.campi.costo_prod)}</div></div></div>}
     
     {!isEdit&&<div style={{background:C.blueBg,border:`1px solid ${C.blueBr}`,borderRadius:6,padding:'0.4rem 0.75rem',fontSize:'0.75rem',color:C.blue,marginBottom:6}}>{t('q_auto_prints')}</div>}
-    <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}><Btn onClick={onClose}>{t('cancel')}</Btn><Btn onClick={handleSave} variant="pri"><FileText size={13}/>{isEdit?'Salva modifiche':'Salva preventivo'}</Btn></div>
+    <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}><Btn onClick={onClose}>{t('cancel')}</Btn><Btn onClick={()=>handleSave()} variant="pri"><FileText size={13}/>{isEdit?'Salva modifiche':'Salva preventivo'}</Btn></div>
   </div>);
 }
 
 /* ══ VIEWS ══ */
+/* Andamento 12 mesi: costi interni e fatturato clienti affiancati, stesso asse. Click su un mese = lo seleziona */
+function TrendMesi({dati,nomi,selKey,onSelect}){
+  const fmtV=useFmt();
+  const [hov,setHov]=useState(null);
+  const max=Math.max(1,...dati.flatMap(d=>[d.costi,d.fatt]));
+  const mag=Math.pow(10,Math.floor(Math.log10(max/4)));
+  const step=[1,2,2.5,5,10].map(k=>k*mag).find(s=>s*4>=max);
+  const top=step*4;const H=170;
+  const serie=[['costi',C.a,nomi[0]],['fatt',C.blue,nomi[1]]];
+  return(<div>
+    <div style={{display:'flex',gap:14,marginBottom:10}}>
+      {serie.map(([k,col,l])=><span key={k} style={{display:'flex',alignItems:'center',gap:5,color:C.t2,fontSize:'0.72rem'}}><span style={{width:10,height:10,borderRadius:2,background:col}}/>{l}</span>)}
+    </div>
+    <div style={{display:'flex',gap:8}}>
+      <div style={{position:'relative',width:34,height:H,flexShrink:0}}>
+        {[0,1,2,3,4].map(i=><span key={i} style={{position:'absolute',right:0,bottom:i*H/4-6,color:C.t2,fontSize:'0.65rem',lineHeight:'12px'}}>{+(i*step).toFixed(1)}</span>)}
+      </div>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{position:'relative',height:H}}>
+          {[0,1,2,3,4].map(i=><div key={i} style={{position:'absolute',left:0,right:0,bottom:i*H/4,height:1,background:C.b}}/>)}
+          <div style={{position:'absolute',inset:0,display:'flex'}}>
+            {dati.map((d,i)=>(
+              <button key={d.key} onClick={()=>onSelect(d)} onMouseEnter={()=>setHov(i)} onMouseLeave={()=>setHov(null)} onFocus={()=>setHov(i)} onBlur={()=>setHov(null)}
+                aria-label={`${d.lungo}: ${nomi[0]} ${fmtV(d.costi)}, ${nomi[1]} ${fmtV(d.fatt)}`}
+                style={{flex:1,display:'flex',alignItems:'flex-end',justifyContent:'center',gap:2,height:'100%',padding:0,border:'none',background:hov===i?`${C.t}0d`:'transparent',cursor:'pointer',position:'relative'}}>
+                {serie.map(([k,col])=><span key={k} style={{width:'28%',maxWidth:20,height:d[k]>0?Math.max(3,d[k]/top*H):0,background:col,borderRadius:'4px 4px 0 0'}}/>)}
+                {hov===i&&<span style={{position:'absolute',bottom:'100%',left:i>8?'auto':0,right:i>8?0:'auto',marginBottom:-24,zIndex:5,background:C.s3,border:`1px solid ${C.b}`,borderRadius:6,padding:'6px 9px',textAlign:'left',whiteSpace:'nowrap',pointerEvents:'none',color:C.t,fontSize:'0.72rem',lineHeight:1.6}}><strong>{d.lungo}</strong>{serie.map(([k,col,l])=><span key={k} style={{display:'block'}}><span style={{display:'inline-block',width:8,height:8,borderRadius:2,background:col,marginRight:5}}/>{l}: <strong>{fmtV(d[k])}</strong></span>)}</span>}
+              </button>))}
+          </div>
+        </div>
+        <div style={{display:'flex',marginTop:5}}>{dati.map(d=><span key={d.key} style={{flex:1,textAlign:'center',fontSize:'0.7rem',color:d.key===selKey?C.a:C.t2,fontWeight:d.key===selKey?700:400}}>{d.corto}</span>)}</div>
+      </div>
+    </div>
+  </div>);
+}
+
 function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
   const {t,lang,valuta,colorLang}=useT();
   const fmtV=useFmt();
   const now=new Date();
   const [period,setPeriod]=useState('month');
-  const [selDay,setSelDay]=useState(now.toISOString().slice(0,10));
+  const [selDay,setSelDay]=useState(oggiISO(now));
   const [selMonth,setSelMonth]=useState(now.getMonth());
   const [selYear,setSelYear]=useState(now.getFullYear());
-  const [customFrom,setCustomFrom]=useState(new Date(now.getFullYear(),now.getMonth()-2,1).toISOString().slice(0,10));
-  const [customTo,setCustomTo]=useState(now.toISOString().slice(0,10));
+  const [customFrom,setCustomFrom]=useState(oggiISO(new Date(now.getFullYear(),now.getMonth()-2,1)));
+  const [customTo,setCustomTo]=useState(oggiISO(now));
 
   /* ── Inventory data (always current) ── */
   const totInv=mats.reduce((s,m)=>s+(m.stock/1000)*m.prezzo,0);
   const inC=prints.filter(p=>p.stato==='In corso').length;
-  const qByTipo={};mats.forEach(m=>{qByTipo[m.tipo]=(qByTipo[m.tipo]||0)+1;});
-  const qD=Object.entries(qByTipo).sort((a,b)=>b[1]-a[1]).map(([tp,n])=>({label:tp,value:n,color:tC(tp)}));
   const vByTipo={};mats.forEach(m=>{vByTipo[m.tipo]=(vByTipo[m.tipo]||0)+(m.stock/1000)*m.prezzo;});
   const sv=Object.entries(vByTipo).sort((a,b)=>b[1]-a[1]);const thr=totInv*0.04;
   const othSum=sv.filter(([,v])=>v<thr).reduce((s,[,v])=>s+v,0);
@@ -3389,24 +3605,24 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
   const filteredQ=quotes.filter(q=>q.stato==='Completato'&&!q.uso_interno&&inPeriod(q.data));
   /* lavori interni nel periodo (tutti gli stati) */
   const filteredIntQ=quotes.filter(q=>q.uso_interno&&inPeriod(q.data));
-  const filteredIntQComp=filteredIntQ.filter(q=>q.stato==='Completato');
   const filteredPrints=prints.filter(p=>inPeriod(p.data));
   const failedPrints=filteredPrints.filter(p=>p.stato==='Fallita');
   const completedPrints=filteredPrints.filter(p=>p.stato==='Completata');
-
+  /* stampe concluse: le fallite contano per tempo e filamento dichiarati; senza dati, per i valori previsti (come nei costi) */
+  const failedNoData=failedPrints.filter(p=>!p.fallimento);
+  const failedEff=failedPrints.map(consumoEffettivo);
+  const usedPrints=[...completedPrints,...failedEff];
   const revenue=filteredQ.reduce((s,q)=>s+(+q.prezzo||0),0);
   const profitQ=filteredQ.reduce((s,q)=>s+(+q.prezzo||0)-(+q.costo_prod||0),0);
-  const avgVal=filteredQ.length>0?revenue/filteredQ.length:0;
   /* stampe completate senza preventivo collegato → costo interno */
   const standaloneCompleted=completedPrints.filter(p=>!p.quote_id);
   const standaloneCost=standaloneCompleted.reduce((s,p)=>s+(+p.costo||0),0);
   /* costo interno = lavori interni + stampe standalone completate nel periodo */
   const internalCost=filteredIntQ.reduce((s,q)=>s+(+q.costo_prod||0),0)+standaloneCost;
-  const internalCostComp=filteredIntQComp.reduce((s,q)=>s+(+q.costo_prod||0),0)+standaloneCost;
 
   /* kg consumed by filament type from completed prints in period */
   const kgByTipo={};
-  completedPrints.forEach(p=>{
+  usedPrints.forEach(p=>{
     (p.materials||[]).forEach(({mat_id,peso_g})=>{
       const mat=mats.find(m=>m.id===mat_id);
       const tipo=mat?.tipo||'Sconosciuto';
@@ -3417,23 +3633,9 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
   const totalKg=Object.values(kgByTipo).reduce((s,v)=>s+v,0);
 
   /* print hours from completed prints */
-  const totalHours=completedPrints.reduce((s,p)=>{
+  const totalHours=usedPrints.reduce((s,p)=>{
     const h=(+p.ore||0)+(+p.min||0)/60;return s+h;
   },0);
-
-  /* material distribution from filtered completed quotes (no interni) */
-  const matDistrib={};
-  filteredQ.forEach(q=>{
-    (q.modelli||[]).forEach(mod=>{
-      (mod.materials||[]).forEach(({mat_id,peso_g})=>{
-        const mat=mats.find(m=>m.id===mat_id);
-        const tipo=mat?.tipo||'Sconosciuto';
-        matDistrib[tipo]=(matDistrib[tipo]||0)+(+peso_g||0)/1000;
-      });
-    });
-  });
-  const matDistribData=Object.entries(matDistrib).sort((a,b)=>b[1]-a[1]).map(([tp,kg])=>({label:tp,value:+kg.toFixed(3),color:tC(tp),display:`${kg.toFixed(2)}kg`}));
-  const totalMatKg=Object.values(matDistrib).reduce((s,v)=>s+v,0);
 
   /* period label for display */
   const MONTHS_IT=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -3453,12 +3655,11 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
       const totSpoolsActive=mats.reduce((s,m)=>(m.spools||[]).filter(sp=>sp.stato!=='esaurita').length+s,0);
       const totSpoolsLow=mats.reduce((s,m)=>(m.spools||[]).filter(sp=>sp.stato!=='esaurita'&&sp.peso_nominale>0&&(sp.residuo/sp.peso_nominale)<0.20).length+s,0);
       return(
-        <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:10,marginBottom:'1.25rem'}}>
-          <StatCard label={t('print_materials')} val={mats.length} sub={`${printers.length} ${t('dash_printers_sub')}`}/>
-          <StatCard label={t('dash_critical')} val={alerts.length} color={alerts.length>0?C.err:C.t3}/>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:10,marginBottom:'1.25rem'}}>
+          <StatCard label={t('dash_in_progress')} val={inC} color={inC>0?C.warn:C.t3} sub={`${prints.filter(p=>p.stato==='In attesa').length} ${t('st_attesa').toLowerCase()}`}/>
+          <StatCard label={t('dash_critical')} val={alerts.length} color={alerts.length>0?C.err:C.t3} sub={`${mats.length} ${t('print_materials').toLowerCase()}`}/>
           <StatCard label={t('dash_inv_value')} val={fmtV(totInv)} color={C.blue}/>
-          <StatCard label={t('dash_in_progress')} val={inC} color={inC>0?C.warn:C.t3} sub={`${prints.length} ${t('dash_total_sub')}`}/>
-          <StatCard label={t('dash_spools_title')} val={totSpoolsActive} color={totSpoolsLow>0?C.warn:C.ok} sub={totSpoolsLow>0?`${totSpoolsLow} ${t('dash_spools_low')}`:`OK`}/>
+          <StatCard label={t('dash_spools_title')} val={totSpoolsActive} color={C.ok} sub={totSpoolsLow>0?`${totSpoolsLow} ${t('dash_spools_low').toLowerCase()}`:'OK'}/>
         </div>
       );
     })()}
@@ -3468,7 +3669,7 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
       {/* Header + period selector */}
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'1rem',flexWrap:'wrap',gap:10}}>
         <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.06em',display:'flex',alignItems:'center',gap:6}}>
-          <LayoutDashboard size={13}/>{t('dash_analytics')}
+          <LayoutDashboard size={13}/>{lang==='en'?'Production and revenue':'Produzione e fatturato'}
           <span style={{background:C.a2,color:C.a,borderRadius:4,padding:'1px 7px',fontSize:'0.68rem',fontWeight:500,marginLeft:4}}>{periodLabel}</span>
         </div>
         <div style={{display:'flex',gap:4,flexWrap:'wrap',alignItems:'center'}}>
@@ -3509,236 +3710,59 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
         <div style={{color:C.t3,textAlign:'center',padding:'2rem',fontSize:'0.85rem'}}>{t('dash_no_data')}</div>
       ):(
         <>
-          {/* KPI row — max 320px per card */}
-          <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,320px))',gap:8,marginBottom:'1rem'}}>
-            {/* Card 1 — Fatturato Totale (con count preventivi in basso) */}
-            <div style={{background:C.s2,borderRadius:8,padding:'0.75rem'}}>
-              <div style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('dash_revenue')}</div>
-              <div style={{color:C.ok,fontSize:'1.2rem',fontWeight:700,lineHeight:1}}>{fmtV(revenue)}</div>
-              {revenue>0&&profitQ>0&&<div style={{color:C.t3,fontSize:'0.7rem',marginTop:3}}>{t('dash_margine')}: {(profitQ/revenue*100).toFixed(1)}%</div>}
-              <div style={{borderTop:`1px solid ${C.b}`,marginTop:6,paddingTop:5,display:'flex',alignItems:'baseline',gap:5}}>
-                <span style={{color:C.purple,fontSize:'1rem',fontWeight:700}}>{filteredQ.length}</span>
-                <span style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.03em'}}>{t('dash_quotes_count')}</span>
-                {filteredQ.length>0&&<span style={{color:C.t3,fontSize:'0.65rem',marginLeft:'auto'}}>{t('dash_medio')}: {fmtV(avgVal)}</span>}
-              </div>
-            </div>
-            {/* Card 2 — Profitto */}
-            {(()=>{
-              const profitPend=quotes.filter(q=>['In attesa','Confermato'].includes(q.stato)&&!q.uso_interno).reduce((s,q)=>s+(+q.prezzo||0)-(+q.costo_prod||0),0);
-              const nPend=quotes.filter(q=>['In attesa','Confermato'].includes(q.stato)&&!q.uso_interno).length;
-              return(
-                <div style={{background:C.s2,borderRadius:8,padding:'0.75rem'}}>
-                  <div style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:6}}>{t('dash_profits')}</div>
-                  <div style={{display:'flex',flexDirection:'column',gap:4}}>
-                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:4}}>
-                      <span style={{color:C.t3,fontSize:'0.68rem',whiteSpace:'nowrap'}}>{t('dash_profit_from_comp')} ({filteredQ.length})</span>
-                      <span style={{color:profitQ>=0?C.ok:C.err,fontSize:'1rem',fontWeight:700,whiteSpace:'nowrap'}}>{fmtV(profitQ)}</span>
-                    </div>
-                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:4}}>
-                      <span style={{color:C.t3,fontSize:'0.68rem',whiteSpace:'nowrap'}}>{t('dash_profit_from_pend')} ({nPend})</span>
-                      <span style={{color:C.warn,fontSize:'0.9rem',fontWeight:600,whiteSpace:'nowrap'}}>{fmtV(profitPend)}</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-            {/* Card 3 — Costi Stampe Interne */}
-            <div style={{background:C.s2,borderRadius:8,padding:'0.75rem'}}>
-              <div style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('dash_int_costs')}</div>
-              <div style={{color:C.warn,fontSize:'1.2rem',fontWeight:700,lineHeight:1}}>{fmtV(internalCost)}</div>
-              {filteredIntQComp.length>0&&<div style={{color:C.t3,fontSize:'0.7rem',marginTop:3}}>{t('dash_completati_kpi')}: {fmtV(internalCostComp)}</div>}
-              <div style={{borderTop:`1px solid ${C.b}`,marginTop:6,paddingTop:5,display:'flex',alignItems:'baseline',gap:5}}>
-                <span style={{color:C.warn,fontSize:'1rem',fontWeight:700}}>{filteredIntQ.length}</span>
-                <span style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.03em'}}>{t('dash_int_label_count')}</span>
-                {filteredIntQComp.length>0&&<span style={{color:C.t3,fontSize:'0.65rem',marginLeft:'auto'}}>{t('dash_medio')}: {fmtV(internalCostComp/(filteredIntQComp.length||1))}</span>}
-              </div>
-              {standaloneCompleted.length>0&&(
-                <div style={{display:'flex',alignItems:'baseline',gap:5,marginTop:3}}>
-                  <span style={{color:C.t2,fontSize:'0.85rem',fontWeight:600}}>{standaloneCompleted.length}</span>
-                  <span style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.03em'}}>{t('dash_standalone_count')}</span>
-                  <span style={{color:C.t3,fontSize:'0.65rem',marginLeft:'auto'}}>{fmtV(standaloneCost)}</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Layout a 2 colonne: sinistra elastica, destra fissa 280px */}
-          <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 280px',gap:'1rem',alignItems:'start'}}>
-
-            {/* Colonna sinistra: Trend + Ore/Fallimenti */}
-            <div style={{display:'flex',flexDirection:'column',gap:'0.75rem'}}>
           {(()=>{
-            const MONTHS_SHORT_IT=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
-            const MONTHS_SHORT_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-            const MS=lang==='en'?MONTHS_SHORT_EN:MONTHS_SHORT_IT;
-            const trendData=[];
-            for(let i=11;i>=0;i--){
-              const d=new Date(now.getFullYear(),now.getMonth()-i,1);
-              const m=d.getMonth();const y=d.getFullYear();
-              const rev=quotes.filter(q=>!q.uso_interno&&q.stato==='Completato'&&q.data?.slice(0,7)===`${y}-${String(m+1).padStart(2,'0')}`).reduce((s,q)=>s+(+q.prezzo||0),0);
-              const profit=quotes.filter(q=>!q.uso_interno&&q.stato==='Completato'&&q.data?.slice(0,7)===`${y}-${String(m+1).padStart(2,'0')}`).reduce((s,q)=>s+(+q.prezzo||0)-(+q.costo_prod||0),0);
-              trendData.push({label:MS[m],rev,profit,isCurrent:m===now.getMonth()&&y===now.getFullYear()});
-            }
-            const maxRev=Math.max(...trendData.map(d=>d.rev),1);
-            const H=44;const W_bar=13;const GAP=5;const totalW=trendData.length*(W_bar+GAP)-GAP;
-            const LABEL_W=28;
-            const hasData=trendData.some(d=>d.rev>0);
-            if(!hasData)return null;
-            const nTicks=4;
-            const rawStep=maxRev/nTicks;
-            const magnitude=Math.pow(10,Math.floor(Math.log10(rawStep)));
-            const niceStep=Math.ceil(rawStep/magnitude)*magnitude;
-            const scaleMax=niceStep*nTicks;
-            const ticks=Array.from({length:nTicks+1},(_,i)=>i*niceStep);
-            const fmtTick=v=>v>=1000?`${(v/1000).toFixed(v%1000===0?0:1)}k`:String(Math.round(v));
-            const TOP_PAD=7;
-            const SVG_W=totalW+4+LABEL_W;
-            const SVG_H=H+TOP_PAD+13;
-            return(
-              <div style={{background:C.s2,borderRadius:8,padding:'0.4rem 0.65rem'}}>
-                <div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('dash_trend')} ({t('dash_12months')})</div>
-                <svg width="100%" viewBox={`0 0 ${SVG_W} ${SVG_H}`} style={{overflow:'hidden',display:'block'}}>
-                  {ticks.map((tv,ti)=>{
-                    const yPos=TOP_PAD+H-Math.round((tv/scaleMax)*H);
-                    if(yPos<0||yPos>TOP_PAD+H)return null;
-                    return(
-                      <g key={ti}>
-                        <line x1={LABEL_W} y1={yPos} x2={SVG_W-2} y2={yPos} stroke={C.b} strokeWidth="0.5" strokeDasharray="2,2" opacity="0.7"/>
-                        <text x={LABEL_W-2} y={yPos} textAnchor="end" dominantBaseline="middle" fill={C.t3} fontSize="3.8" fontFamily="system-ui">{fmtTick(tv)}</text>
-                      </g>
-                    );
-                  })}
-                  {trendData.map((d,i)=>{
-                    const x=LABEL_W+i*(W_bar+GAP);
-                    const hRev=d.rev>0?Math.max(3,Math.round((d.rev/scaleMax)*H)):0;
-                    const hProfit=d.profit>0?Math.max(2,Math.round((d.profit/scaleMax)*H)):0;
-                    return(
-                      <g key={i}>
-                        {hRev>0&&<rect x={x} y={TOP_PAD+H-hRev} width={W_bar} height={hRev} rx={2} fill={C.a} opacity={d.isCurrent?0.95:0.5}/>}
-                        {hProfit>0&&<rect x={x+2} y={TOP_PAD+H-hProfit} width={W_bar-4} height={hProfit} rx={2} fill={C.ok} opacity={d.isCurrent?1:0.75}/>}
-                        <text x={x+W_bar/2} y={TOP_PAD+H+9} textAnchor="middle" fill={d.isCurrent?C.a:C.t3} fontSize="4.5" fontWeight={d.isCurrent?700:400} fontFamily="system-ui">{d.label}</text>
-                      </g>
-                    );
-                  })}
-                </svg>
-                <div style={{display:'flex',gap:10,marginTop:2}}>
-                  <div style={{display:'flex',alignItems:'center',gap:3,fontSize:'0.58rem',color:C.t3}}><div style={{width:7,height:3,borderRadius:1,background:C.a,opacity:0.95}}/> {t('dash_fatturato')}</div>
-                  <div style={{display:'flex',alignItems:'center',gap:3,fontSize:'0.58rem',color:C.t3}}><div style={{width:7,height:3,borderRadius:1,background:C.ok,opacity:1}}/> {t('dash_profitto')}</div>
-                </div>
+            const en=lang==='en';
+            const card={background:C.s2,borderRadius:8,padding:'0.875rem 1rem'};
+            const ttl={color:C.t2,fontSize:'0.68rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:6};
+            const sub={color:C.t2,fontSize:'0.74rem',marginTop:5,lineHeight:1.5};
+            const big=col=>({color:col,fontSize:'1.45rem',fontWeight:700,lineHeight:1.1});
+            const fmtH=h=>{const m=Math.round(h*60);return m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;};
+            const oreDi=p=>(+p.ore||0)+(+p.min||0)/60;
+            const conclusi=completedPrints.length+failedPrints.length;
+            const costoFail=failedEff.reduce((s,p)=>s+(+p.costo||0),0);
+            /* composizione: stampe concluse nel periodo (interne e clienti) */
+            const comp={matCost:0,energyCost:0,amortCost:0,mOp:0,serviziCost:0};
+            usedPrints.forEach(p=>{const d=p.cost_detail||calcCost({modelli:[p],c_kwh:settings.c_kwh,matsDb:mats,printers});Object.keys(comp).forEach(k=>{comp[k]+=+d[k]||0;});});
+            const compTot=Object.values(comp).reduce((a,b)=>a+b,0);
+            const compR=[['amortCost',en?'Printer wear':'Ammortamento stampanti'],['matCost',en?'Material':'Materiale'],['energyCost',en?'Energy':'Energia'],['mOp',en?'Labor':'Manodopera'],['serviziCost',en?'Services':'Servizi']].filter(([k])=>comp[k]>0.005).sort((a,b)=>comp[b[0]]-comp[a[0]]);
+            const MS=MONTHS.map(m=>m.slice(0,3));
+            const mesi=Array.from({length:12},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-11+i,1);const key=oggiISO(d).slice(0,7);const qm=quotes.filter(q=>q.data?.slice(0,7)===key);
+              return{key,m:d.getMonth(),y:d.getFullYear(),corto:MS[d.getMonth()],lungo:`${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+                costi:qm.filter(q=>q.uso_interno).reduce((s,q)=>s+(+q.costo_prod||0),0)+prints.filter(p=>!p.quote_id&&p.stato==='Completata'&&p.data?.slice(0,7)===key).reduce((s,p)=>s+(+p.costo||0),0),
+                fatt:qm.filter(q=>!q.uso_interno&&q.stato==='Completato').reduce((s,q)=>s+(+q.prezzo||0),0)};});
+            const totKwh=usedPrints.reduce((s,p)=>s+oreDi(p)*(printers.find(x=>x.id===p.printer_id)?.e_kwh||0),0);
+            const barra=(l,v,max,txt,col,i)=>(<div key={i} style={{marginBottom:9}}>
+              <div style={{display:'flex',justifyContent:'space-between',fontSize:'0.76rem',color:C.t2,marginBottom:3,gap:8}}><span>{l}</span><strong style={{color:C.t,whiteSpace:'nowrap'}}>{txt}</strong></div>
+              <div style={{height:7,background:C.s3,borderRadius:4}}><div style={{height:'100%',width:`${max>0?Math.max(1,v/max*100):0}%`,background:col,borderRadius:4}}/></div>
+            </div>);
+            return(<>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:10,marginBottom:10}}>
+                <div style={card}><div style={ttl}>{t('dash_int_costs')}</div><div style={big(C.a)}>{fmtV(internalCost)}</div>
+                  <div style={sub}>{filteredIntQ.length} {t('dash_int_label_count')}{standaloneCompleted.length>0?` · ${standaloneCompleted.length} ${t('dash_standalone_count')}`:''}</div></div>
+                <div style={card}><div style={ttl}>{en?'Customer revenue':'Fatturato clienti'}</div><div style={big(C.blue)}>{fmtV(revenue)}</div>
+                  <div style={sub}>{filteredQ.length} {t('dash_quotes_count').toLowerCase()}</div></div>
+                <div style={card}><div style={ttl}>{t('dash_profits')}</div><div style={big(profitQ>0?C.ok:profitQ<0?C.err:C.t)}>{fmtV(profitQ)}</div>
+                  <div style={sub}>{revenue>0?`${t('dash_margine')} ${(profitQ/revenue*100).toFixed(1)}%`:'—'}</div></div>
+                <div style={card}><div style={ttl}>{en?'Failed prints':'Stampe fallite'}</div><div style={big(failedPrints.length?C.err:C.t)}>{failedPrints.length}<span style={{color:C.t2,fontSize:'0.8rem',fontWeight:400}}>{conclusi?`  ${Math.round(failedPrints.length/conclusi*100)}% ${en?'of':'su'} ${conclusi}`:''}</span></div>
+                  <div style={sub}>{failedEff.length>0&&<>{fmtV(costoFail)} · {fmtH(failedEff.reduce((s,p)=>s+oreDi(p),0))} · {fmtG(failedEff.flatMap(p=>p.materials).reduce((s,m)=>s+(+m.peso_g||0),0))}g<br/></>}{failedNoData.length>0&&<span style={{color:C.warn}}>{failedNoData.length} {en?'without data: planned values used':'senza dati: usati i valori previsti'}</span>}{failedPrints.length===0&&'—'}</div></div>
               </div>
-            );
+              <div style={{display:'grid',gridTemplateColumns:'minmax(0,2fr) minmax(0,1fr)',gap:10,marginBottom:10}}>
+                <div style={card}><div style={ttl}>{en?'Last 12 months (€)':'Ultimi 12 mesi (€)'}</div>
+                  <TrendMesi dati={mesi} nomi={[t('dash_int_costs'),en?'Customer revenue':'Fatturato clienti']} selKey={period==='month'?`${selYear}-${String(selMonth+1).padStart(2,'0')}`:null} onSelect={d=>{setPeriod('month');setSelMonth(d.m);setSelYear(d.y);}}/></div>
+                <div style={card}><div style={ttl}>{en?'What prints cost':'Composizione dei costi'}</div>
+                  <div style={{...big(C.t),marginBottom:12}}>{fmtV(compTot)}<span style={{color:C.t2,fontSize:'0.74rem',fontWeight:400}}>  {usedPrints.length} {t('dash_prints_word')}</span></div>
+                  {compR.map(([k,l],i)=>barra(l,comp[k],compTot,`${fmtV(comp[k])} · ${Math.round(comp[k]/compTot*100)}%`,C.a,i))}</div>
+              </div>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
+                <div style={card}><div style={ttl}>{t('dash_print_hours')}</div><div style={{...big(C.t),marginBottom:10}}>{fmtH(totalHours)}</div>
+                  {printers.map(pr=>({pr,h:usedPrints.filter(p=>p.printer_id===pr.id).reduce((s,p)=>s+oreDi(p),0)})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h).map((x,i)=>barra(prNome(x.pr),x.h,totalHours,fmtH(x.h),C.teal,i))}</div>
+                <div style={card}><div style={ttl}>{t('dash_energy_total')}</div><div style={{...big(C.t),marginBottom:10}}>{totKwh.toFixed(1)} kWh<span style={{color:C.t2,fontSize:'0.8rem',fontWeight:400}}>  {fmtV(totKwh*(+settings.c_kwh||0))}</span></div>
+                  {printers.map(pr=>({pr,k:usedPrints.filter(p=>p.printer_id===pr.id).reduce((s,p)=>s+oreDi(p),0)*(pr.e_kwh||0)})).filter(x=>x.k>0).sort((a,b)=>b.k-a.k).map((x,i)=>barra(prNome(x.pr),x.k,totKwh,`${x.k.toFixed(1)} kWh`,C.teal,i))}</div>
+                <div style={card}><div style={ttl}>{en?'Filament used':'Filamento consumato'}</div><div style={{...big(C.t),marginBottom:10}}>{totalKg.toFixed(2)} kg</div>
+                  {kgData.slice(0,4).map((k,i)=>barra(k.label,k.value,totalKg,`${k.value.toFixed(2)} kg`,C.teal,i))}{kgData.length>4&&barra(t('dash_other'),kgData.slice(4).reduce((s,k)=>s+k.value,0),totalKg,`${kgData.slice(4).reduce((s,k)=>s+k.value,0).toFixed(2)} kg`,C.teal,9)}</div>
+              </div>
+            </>);
           })()}
-
-          {/* Stampe row — dentro colonna sinistra */}
-          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
-            {/* Card Ore di Stampa — con breakdown per stampante */}
-            {(()=>{
-              const byPrinter=printers.map(pr=>{
-                const prPrints=completedPrints.filter(p=>p.printer_id===pr.id);
-                const h=prPrints.reduce((s,p)=>s+(+p.ore||0)+(+p.min||0)/60,0);
-                return{name:pr.nome||pr.marca||'—',h,n:prPrints.length};
-              }).filter(x=>x.h>0).sort((a,b)=>b.h-a.h);
-              const fmtH=h=>h>=1?`${Math.floor(h)}h ${Math.round((h%1)*60)}m`:`${Math.round(h*60)}m`;
-              return(
-                <div style={{background:C.s2,borderRadius:8,padding:'0.75rem',display:'flex',flexDirection:'column'}}>
-                  <div style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('dash_print_hours')}</div>
-                  <div style={{color:C.blue,fontSize:'1.2rem',fontWeight:700,lineHeight:1}}>{fmtH(totalHours)}</div>
-                  <div style={{color:C.t3,fontSize:'0.7rem',marginTop:3,marginBottom:6}}>{completedPrints.length} {t('dash_completed_prints')}</div>
-                  {byPrinter.length>0&&<>
-                    <div style={{borderTop:`1px solid ${C.b}`,paddingTop:6,flex:1}}>
-                      <div style={{maxHeight:72,overflowY:'auto',display:'flex',flexDirection:'column',gap:4}}>
-                        {byPrinter.map((pr,i)=>(
-                          <div key={i} style={{display:'grid',gridTemplateColumns:'1fr auto auto',gap:'0 6px',alignItems:'center'}}>
-                            <span style={{color:C.t2,fontSize:'0.68rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={pr.name}>{pr.name}</span>
-                            <span style={{color:C.t3,fontSize:'0.65rem',whiteSpace:'nowrap'}}>{pr.n} stampe</span>
-                            <span style={{color:C.blue,fontSize:'0.72rem',fontWeight:500,whiteSpace:'nowrap'}}>{fmtH(pr.h)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </>}
-                </div>
-              );
-            })()}
-            {/* Card Fallimenti Stampa */}
-            {(()=>{
-              const byPrFail=printers.map(pr=>{
-                const n=failedPrints.filter(p=>p.printer_id===pr.id).length;
-                return{name:pr.nome||pr.marca||'—',n};
-              }).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
-              return(
-                <div style={{background:C.s2,borderRadius:8,padding:'0.75rem',display:'flex',flexDirection:'column'}}>
-                  <div style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('dash_print_failures')}</div>
-                  <div style={{color:failedPrints.length>0?C.err:C.t3,fontSize:'1.2rem',fontWeight:700,lineHeight:1}}>{failedPrints.length}</div>
-                  <div style={{color:C.t3,fontSize:'0.7rem',marginTop:3,marginBottom:6}}>{filteredPrints.length>0?`${((failedPrints.length/filteredPrints.length)*100).toFixed(1)}% ${t('dash_of_word')} ${filteredPrints.length} ${t('dash_prints_word')}`:'—'}</div>
-                  {byPrFail.length>0&&<>
-                    <div style={{borderTop:`1px solid ${C.b}`,paddingTop:6,flex:1}}>
-                      <div style={{maxHeight:72,overflowY:'auto',display:'flex',flexDirection:'column',gap:4}}>
-                        {byPrFail.map((pr,i)=>(
-                          <div key={i} style={{display:'grid',gridTemplateColumns:'1fr auto',gap:'0 6px',alignItems:'center'}}>
-                            <span style={{color:C.t2,fontSize:'0.68rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={pr.name}>{pr.name}</span>
-                            <span style={{color:C.err,fontSize:'0.72rem',fontWeight:500,whiteSpace:'nowrap'}}>{pr.n} fallite</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </>}
-                </div>
-              );
-            })()}
-            {/* Card Consumo Energetico */}
-            {(()=>{
-              const totalKwh=completedPrints.reduce((s,p)=>{
-                const pr=printers.find(x=>x.id===p.printer_id);
-                const h=(+p.ore||0)+(+p.min||0)/60;
-                return s+h*(pr?.e_kwh||0);
-              },0);
-              const totalEnCost=totalKwh*(+settings.c_kwh||0.25);
-              const byPrE=printers.map(pr=>{
-                const prPrints=completedPrints.filter(p=>p.printer_id===pr.id);
-                const kwh=prPrints.reduce((s,p)=>{const h=(+p.ore||0)+(+p.min||0)/60;return s+h*(pr.e_kwh||0);},0);
-                return{name:pr.nome||pr.marca||'—',kwh};
-              }).filter(x=>x.kwh>0).sort((a,b)=>b.kwh-a.kwh);
-              return(
-                <div style={{background:C.s2,borderRadius:8,padding:'0.75rem',display:'flex',flexDirection:'column'}}>
-                  <div style={{color:C.t3,fontSize:'0.65rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4}}>{t('dash_energy_total')}</div>
-                  <div style={{color:C.teal,fontSize:'1.2rem',fontWeight:700,lineHeight:1}}>{totalKwh.toFixed(2)} kWh</div>
-                  <div style={{color:C.t3,fontSize:'0.7rem',marginTop:3,marginBottom:6}}>{t('dash_medio')} costo: {fmtV(totalEnCost)}</div>
-                  {byPrE.length>0&&<>
-                    <div style={{borderTop:`1px solid ${C.b}`,paddingTop:6,flex:1}}>
-                      <div style={{maxHeight:72,overflowY:'auto',display:'flex',flexDirection:'column',gap:4}}>
-                        {byPrE.map((pr,i)=>(
-                          <div key={i} style={{display:'grid',gridTemplateColumns:'1fr auto',gap:'0 6px',alignItems:'center'}}>
-                            <span style={{color:C.t2,fontSize:'0.68rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={pr.name}>{pr.name}</span>
-                            <span style={{color:C.teal,fontSize:'0.72rem',fontWeight:500,whiteSpace:'nowrap'}}>{pr.kwh.toFixed(2)} kWh</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </>}
-                </div>
-              );
-            })()}
-          </div>
-
-            </div>{/* fine colonna sinistra */}
-
-            {/* Colonna destra: Donut charts — larghezza fissa 280px */}
-            <div style={{display:'flex',flexDirection:'column',gap:'1rem'}}>
-          {(matDistribData.length>0||kgData.length>0)&&(
-            <div style={{display:'grid',gridTemplateColumns:'1fr',gap:'1rem'}}>
-              {matDistribData.length>0&&<div>
-                <div style={{color:C.t3,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:'0.625rem'}}>{t('dash_mat_distrib')} ({t('dash_from_quotes')})</div>
-                <DonutChart data={matDistribData} totalLabel="kg" centerValue={`${totalMatKg.toFixed(1)}kg`}/>
-              </div>}
-              {kgData.length>0&&<div>
-                <div style={{color:C.t3,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:'0.625rem'}}>{t('dash_kg_consumed')} ({t('dash_from_prints')})</div>
-                <DonutChart data={kgData} totalLabel="kg" centerValue={`${totalKg.toFixed(1)}kg`}/>
-              </div>}
-            </div>
-          )}
-            </div>{/* fine colonna destra */}
-          </div>{/* fine grid 2 colonne */}
         </>
       )}
     </div>
@@ -3746,7 +3770,7 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
     {/* ── Top Materiali Più Usati ── */}
     {(()=>{
       const matUsage={};
-      completedPrints.forEach(p=>{
+      usedPrints.forEach(p=>{
         (p.materials||[]).forEach(({mat_id,peso_g})=>{
           matUsage[mat_id]=(matUsage[mat_id]||0)+(+peso_g||0);
         });
@@ -3814,23 +3838,6 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
       );
     })()}
 
-    {/* ── Magazzino (always current) ── */}
-    <div style={{background:C.s1,border:`1px solid ${C.b}`,borderRadius:10,padding:'1rem',marginBottom:'1rem'}}>
-      <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:'0.875rem',display:'flex',alignItems:'center',gap:6}}>
-        <Package size={13}/>{t('dash_magazzino')}
-      </div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1rem'}}>
-        <div>
-          <div style={{color:C.t3,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:'0.625rem'}}>{t('dash_qty_type')}</div>
-          {mats.length>0?<DonutChart data={qD} totalLabel="materiali" centerValue={mats.length}/>:<div style={{color:C.t3,textAlign:'center',padding:'1rem',fontSize:'0.85rem'}}>{t('dash_no_mat')}</div>}
-        </div>
-        <div>
-          <div style={{color:C.t3,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:'0.625rem'}}>{t('dash_val_type')}</div>
-          {totInv>0?<DonutChart data={vD} totalLabel="inventario" centerValue={`${valuta}${Math.floor(totInv)}`}/>:<div style={{color:C.t3,textAlign:'center',padding:'1rem',fontSize:'0.85rem'}}>{t('dash_no_val')}</div>}
-        </div>
-      </div>
-    </div>
-
     {/* ── Sezione Bobine (always current) ── */}
     {(()=>{
       /* calcoli aggregati su tutte le bobine di tutti i materiali */
@@ -3844,78 +3851,26 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
       const lowSpools=activeSpools
         .filter(sp=>sp.peso_nominale>0&&(sp.residuo/sp.peso_nominale)<0.20)
         .sort((a,b)=>(a.residuo/a.peso_nominale)-(b.residuo/b.peso_nominale));
-      /* valore stock bobine: residuo (g) × prezzo_kg (€/kg) per bobine con prezzo */
-      const spoolStockValue=activeSpools.reduce((s,sp)=>{
-        const pk=sp.prezzo_kg||sp._mat.prezzo||0;
-        return s+(sp.residuo/1000)*pk;
-      },0);
       /* contenitori riutilizzabili disponibili (bobine chiuse o aperte, non esaurite) */
       const reusable=activeSpools.filter(sp=>sp.riutilizzabile).length;
       return(
         <div style={{background:C.s1,border:`1px solid ${C.b}`,borderRadius:10,padding:'1rem',marginBottom:'1rem'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'0.875rem'}}>
             <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.06em',display:'flex',alignItems:'center',gap:6}}>
-              <Archive size={13}/>{t('dash_spools_title')}
+              <Package size={13}/>{t('dash_magazzino')}
             </div>
             <button onClick={()=>setTab('inventario')} style={{background:'none',border:'none',color:C.t3,cursor:'pointer',fontSize:'0.72rem',display:'flex',alignItems:'center',gap:2}}>{t('dash_spools_go')}<ChevronRight size={12}/></button>
           </div>
 
-          {/* 3 blocchi bobine */}
-          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8,marginBottom:'1rem'}}>
-
-            {/* 1+2 — Aperte / In Stock uniti */}
-            <div style={{background:C.s2,borderRadius:8,padding:'0.5rem 0.75rem',display:'flex',flexDirection:'column',justifyContent:'center',minHeight:72}}>
-              <div style={{color:C.t3,fontSize:'0.62rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:4,textAlign:'center'}}>{totSpools} {t('spool_count').toLowerCase()}</div>
-              <div style={{display:'flex',justifyContent:'space-around',alignItems:'center'}}>
-                <div style={{textAlign:'center'}}>
-                  <div style={{color:C.ok,fontSize:'1.4rem',fontWeight:700,lineHeight:1}}>{activeSpools.filter(sp=>sp.stato==='aperta').length}</div>
-                  <div style={{color:C.t3,fontSize:'0.62rem',marginTop:2}}>{t('dash_spools_active')}</div>
-                </div>
-                <div style={{width:1,height:32,background:C.b}}/>
-                <div style={{textAlign:'center'}}>
-                  <div style={{color:C.blue,fontSize:'1.4rem',fontWeight:700,lineHeight:1}}>{activeSpools.filter(sp=>sp.stato==='chiusa').length}</div>
-                  <div style={{color:C.t3,fontSize:'0.62rem',marginTop:2}}>{t('dash_spools_stock')}</div>
-                </div>
-              </div>
-              {reusable>0&&<div style={{color:C.teal,fontSize:'0.6rem',textAlign:'center',marginTop:3}}>♻ {reusable} {t('dash_spools_reusable').toLowerCase()}</div>}
+          <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:16,marginBottom:'1rem',alignItems:'center'}}>
+            <div>
+              <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:6}}>{t('dash_val_type')}</div>
+              {totInv>0?<DonutChart data={vD} totalLabel={lang==='en'?'inventory':'inventario'} centerValue={`${valuta}${Math.floor(totInv)}`}/>:<div style={{color:C.t2,fontSize:'0.85rem'}}>{t('dash_no_val')}</div>}
             </div>
-
-            {/* 3 — Quasi esaurite + Esaurite in unico box */}
-            <div style={{background:C.s2,borderRadius:8,padding:'0.5rem 0.75rem',display:'flex',flexDirection:'column',justifyContent:'center',minHeight:72}}>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',paddingBottom:'0.3rem'}}>
-                <span style={{color:C.t2,fontSize:'0.68rem'}}>{t('dash_spools_low')}</span>
-                <span style={{color:lowSpools.length>0?C.warn:C.t3,fontWeight:700,fontSize:'1.1rem'}}>{lowSpools.length}</span>
-              </div>
-              <div style={{height:1,background:C.b}}/>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',paddingTop:'0.3rem'}}>
-                <span style={{color:C.t2,fontSize:'0.68rem'}}>{t('dash_spools_empty')}</span>
-                <span style={{color:emptySpools.length>0?C.err:C.t3,fontWeight:700,fontSize:'1.1rem'}}>{emptySpools.length}</span>
-              </div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+              {[[activeSpools.filter(s=>s.stato==='aperta').length,lang==='en'?'Open spools':'Bobine aperte',C.ok],[activeSpools.filter(s=>s.stato==='chiusa').length,lang==='en'?'Sealed spools':'Bobine chiuse',C.blue],[emptySpools.length,lang==='en'?'Empty spools':'Bobine esaurite',emptySpools.length?C.err:C.t2],[reusable,t('dash_spools_reusable'),C.teal]].map(([n,l,col])=>(
+                <div key={l} style={{background:C.s2,borderRadius:8,padding:'0.6rem 0.875rem'}}><div style={{color:col,fontSize:'1.3rem',fontWeight:700,lineHeight:1.1}}>{n}</div><div style={{color:C.t2,fontSize:'0.72rem',marginTop:3}}>{l}</div></div>))}
             </div>
-
-            {/* 4 — Valore Stock: totale / aperte / chiuse */}
-            {(()=>{
-              const openSpools=activeSpools.filter(sp=>sp.stato==='aperta');
-              const closedSpools=activeSpools.filter(sp=>sp.stato==='chiusa');
-              const valOpen=openSpools.reduce((s,sp)=>s+(sp.residuo/1000)*(sp.prezzo_kg||sp._mat.prezzo||0),0);
-              const valClosed=closedSpools.reduce((s,sp)=>s+(sp.residuo/1000)*(sp.prezzo_kg||sp._mat.prezzo||0),0);
-              return(
-                <div style={{background:C.s2,borderRadius:8,padding:'0.5rem 0.75rem',display:'flex',flexDirection:'column',justifyContent:'center',minHeight:72}}>
-                  <div style={{color:C.blue,fontWeight:700,fontSize:'1.05rem',textAlign:'center',paddingBottom:'0.25rem'}}>{fmtV(spoolStockValue)}</div>
-                  <div style={{height:1,background:C.b}}/>
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',paddingTop:'0.2rem'}}>
-                    <span style={{color:C.t3,fontSize:'0.62rem'}}>{t('dash_spools_value_open')}</span>
-                    <span style={{color:C.ok,fontSize:'0.75rem',fontWeight:600}}>{fmtV(valOpen)}</span>
-                  </div>
-                  <div style={{height:1,background:C.b,margin:'0.1rem 0'}}/>
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-                    <span style={{color:C.t3,fontSize:'0.62rem'}}>{t('dash_spools_value_closed')}</span>
-                    <span style={{color:C.blue,fontSize:'0.75rem',fontWeight:600}}>{fmtV(valClosed)}</span>
-                  </div>
-                  <div style={{color:C.t2,fontSize:'0.65rem',textAlign:'center',marginTop:3}}>{t('dash_spools_value')}</div>
-                </div>
-              );
-            })()}
           </div>
 
           {/* Lista bobine quasi esaurite + esaurite in 2 colonne */}
@@ -3992,7 +3947,7 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
       {quotes.length===0
         ?<div style={{color:C.t3,fontSize:'0.85rem',textAlign:'center',padding:'1rem'}}>{t('q_none')}</div>
         :quotes.slice(0,5).map(q=>(<div key={q.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'0.3rem 0.5rem',background:C.s2,borderRadius:5,marginBottom:3}}>
-            <div><span style={{color:C.purple,fontWeight:600,fontSize:'0.72rem'}}>{q.numero}</span>{q.cliente&&<span style={{color:C.t,fontSize:'0.8rem',marginLeft:6}}>{q.cliente}</span>}</div>
+            <div><span style={{color:C.purple,fontWeight:600,fontSize:'0.72rem'}}>{q.numero}</span><span style={{color:C.t,fontSize:'0.8rem',marginLeft:8}}>{q.nome_progetto||(q.modelli||[]).map(m=>m.nome_modello).join(', ')}</span><span style={{color:C.t2,fontSize:'0.74rem',marginLeft:8}}>{q.cliente}</span></div>
             <div style={{display:'flex',alignItems:'center',gap:5}}><span style={{color:C.purple,fontWeight:500,fontSize:'0.8rem'}}>{fmtV(q.prezzo)}</span><Badge label={tSt(q.stato,t)||'—'} color={qStaClr(q.stato)}/></div>
           </div>))
       }
@@ -4202,7 +4157,7 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
   const toggleTipo=tp=>setFtTipi(prev=>{const s=new Set(prev);s.has(tp)?s.delete(tp):s.add(tp);return s;});
 
   /* CSV */
-  const handleCsvExport=()=>dlCsv(mats,`materiali-${new Date().toISOString().slice(0,10)}.csv`);
+  const handleCsvExport=()=>dlCsv(mats,`materiali-${oggiISO()}.csv`);
   const handleCsvImport=e=>{
     const file=e.target.files[0];if(!file)return;
     const r=new FileReader();
@@ -4809,7 +4764,8 @@ function PrintView({prints,mats,printers,quotes,settings,onAddPrint,onEditPrint,
   ];
 
   /* Card stampa nella lista */
-  const ListCard=({p})=>{
+  const ListCard=({p:orig})=>{
+    const p=consumoEffettivo(orig);
     const sc=p.stato==='Completata'?C.ok:p.stato==='Fallita'?C.err:p.stato==='In corso'?C.blue:C.warn;
     const isSel=p.id===selId;
     const firstMat=p.materials&&p.materials.length>0?mats.find(m=>m.id===p.materials[0].mat_id):null;
@@ -4817,7 +4773,7 @@ function PrintView({prints,mats,printers,quotes,settings,onAddPrint,onEditPrint,
     const printer=p.printer_id?printers.find(x=>x.id===p.printer_id):null;
     const printerName=printer?prNome(printer):null;
     return(
-      <div onClick={()=>openEdit(p)} style={{
+      <div onClick={()=>openEdit(orig)} style={{
         background:isSel?C.a2:C.s1,
         border:`1px solid ${isSel?C.a:p.stato==='In corso'?C.blueBr:C.b}`,
         borderLeft:`3px solid ${matColor||sc}`,
@@ -4890,10 +4846,11 @@ function PrintView({prints,mats,printers,quotes,settings,onAddPrint,onEditPrint,
           {(()=>{
             /* Calcola larghezze colonne in base al testo più lungo tra tutti i gruppi */
             const CH_NUM=8.5; /* px per char a 0.72rem monospace + padding badge */
-            const CH_PRJ=6.5; /* px per char a 0.68rem */
+            const CH_CLI=6.8; /* px per char a 0.7rem */
             const maxNumW=Math.max(70,...groups.map(([qid])=>{const q=qid!=='__none__'?quotes.find(x=>x.id===qid):null;return q?(q.numero||'').length*CH_NUM+16:0;}));
-            const maxPrjW=Math.max(0,...groups.map(([qid])=>{const q=qid!=='__none__'?quotes.find(x=>x.id===qid):null;return q&&q.nome_progetto?(q.nome_progetto.length+2)*CH_PRJ+8:0;}));
-            const prjW=Math.min(maxPrjW,140); /* cap a 140px */
+            /* cliente: colonna a destra larga quanto il nome più lungo (con un tetto); il titolo prende tutto il resto */
+            const maxCliW=Math.max(0,...groups.map(([qid])=>{const q=qid!=='__none__'?quotes.find(x=>x.id===qid):null;return q?(q.cliente||'').length*CH_CLI+12:0;}));
+            const cliW=Math.min(maxCliW,showDetail?100:200);
             return groups.map(([qid,ps])=>{
             const q=qid!=='__none__'?quotes.find(x=>x.id===qid):null;
             const isCollapsed=collapsedGroups[qid]===undefined?true:!!collapsedGroups[qid];
@@ -4909,10 +4866,10 @@ function PrintView({prints,mats,printers,quotes,settings,onAddPrint,onEditPrint,
                     <FileText size={10} color={C.purple} style={{flexShrink:0,marginRight:4}}/>
                     {/* Numero: larghezza fissa = max tra tutti i gruppi */}
                     <span style={{color:C.purple,fontSize:'0.72rem',fontWeight:600,fontFamily:'monospace',flexShrink:0,width:maxNumW,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={q.numero}>{q.numero}</span>
-                    {/* Progetto: larghezza fissa = max tra tutti i progetti (cappata), con distanza dal numero */}
-                    {prjW>0&&<span style={{color:C.teal,fontSize:'0.68rem',flexShrink:0,width:prjW,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',paddingLeft:10}} title={q.nome_progetto||undefined}>{q.nome_progetto?`📁 ${q.nome_progetto}`:''}</span>}
-                    {/* Cliente: spazio rimanente */}
-                    <span style={{color:C.t2,fontSize:'0.7rem',flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',paddingLeft:prjW>0?10:0}} title={q.cliente||undefined}>{q.cliente||''}</span>
+                    {/* Titolo: tutto lo spazio disponibile */}
+                    <span style={{color:C.teal,fontSize:'0.72rem',flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',paddingLeft:10}} title={q.nome_progetto||undefined}>{q.nome_progetto?`📁 ${q.nome_progetto}`:''}</span>
+                    {/* Cliente: colonna a destra */}
+                    <span style={{color:C.t2,fontSize:'0.7rem',flexShrink:0,width:cliW,boxSizing:'border-box',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',paddingLeft:10}} title={q.cliente||undefined}>{q.cliente||''}</span>
                     <span style={{color:C.t3,fontSize:'0.65rem',flexShrink:0,paddingLeft:6,whiteSpace:'nowrap'}}>({ps.length})</span>
                     {(()=>{const rcptLocked=!!(q.ricevuta?.emessa&&!q.ricevuta?.annullata);return(
                     <button onClick={e=>{e.stopPropagation();if(!rcptLocked)setModal({type:'quote_edit',data:q});}}
@@ -4964,7 +4921,8 @@ function PrintView({prints,mats,printers,quotes,settings,onAddPrint,onEditPrint,
           {/* Form inline */}
           <div style={{flex:1,overflowY:'auto',padding:'1rem'}}>
             <PrintForm
-              key={isNew?'new':selId}
+              key={isNew?'new':`${selId}-${JSON.stringify(selPrint?.fallimento||null)}`}
+              onEditFail={()=>setModal({type:'waste',data:selPrint})}
               mats={mats} printers={printers} settings={settings}
               quotes={quotes} prints={prints}
               init={isNew?undefined:selPrint}
@@ -5006,7 +4964,8 @@ function RicevutaView({quote,quotes,settings,clients,mats,printers,rcptNums,setR
   const addRow=()=>s('righe_extra',[...(rcv.righe_extra||[]),{testo:'',costo:0}]);
   const updRow=(i,k,v)=>s('righe_extra',(rcv.righe_extra||[]).map((r,j)=>j===i?{...r,[k]:v}:r));
   const delRow=i=>s('righe_extra',(rcv.righe_extra||[]).filter((_,j)=>j!==i));
-  const lordo=+(q.prezzo||0);
+  /* q.prezzo è già al netto della ritenuta: il lordo la riaggiunge, altrimenti verrebbe tolta due volte */
+  const lordo=(+q.prezzo||0)+(+q.ritenuta_amt||0);
   const extraSum=(rcv.righe_extra||[]).reduce((acc,r)=>acc+(+r.costo||0),0);
   const base=lordo+extraSum;
   const ritenuta=regime==='occasionale'&&(q.ritenuta??settings.ritenuta??false);
@@ -5016,7 +4975,7 @@ function RicevutaView({quote,quotes,settings,clients,mats,printers,rcptNums,setR
   const handleEmit=()=>{
     const year=rcptYear();let numero=rcv.numero;let newNums=rcptNums;
     if(!numero){const r=consumeRcptNum(rcptNums,year);numero=r.numero;newNums=r.newNums;}
-    const emitted={...rcv,numero,data_emissione:new Date().toISOString().slice(0,10),emessa:true,annullata:false,
+    const emitted={...rcv,numero,data_emissione:oggiISO(),emessa:true,annullata:false,
       regime,nota_legale:regime==='forfettario'?settings.nota_forfettario:regime==='occasionale'?settings.nota_occasionale:'',
       ritenuta_flag:ritenuta};
     setRcptNums(newNums);saveRcv(emitted);setConfirmEmit(false);
@@ -5338,7 +5297,8 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
     const isInt=!!q.uso_interno;
     const qs=q.stato||'In attesa';
     const changes=detectChanges(q,mats,printers,settings.c_kwh,settings.valuta||"€");
-    const hasC=changes.length>0&&!q.congelato;
+    /* su un preventivo chiuso la variazione dei prezzi non interessa più */
+    const hasC=changes.length>0&&!q.congelato&&!['Completato','Annullato'].includes(q.stato);
     const showRcptBtn=qs==='Completato'&&!isInt;
     return(
       <div onClick={()=>setSelId(q.id)}
@@ -5382,8 +5342,10 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
   const DetailPanel=({q})=>{
     const isInt=!!q.uso_interno;
     const changes=detectChanges(q,mats,printers,settings.c_kwh,settings.valuta||"€");
-    const hasC=changes.length>0&&!q.congelato;
+    /* su un preventivo chiuso la variazione dei prezzi non interessa più */
+    const hasC=changes.length>0&&!q.congelato&&!['Completato','Annullato'].includes(q.stato);
     const rcptLocked=!!(q.ricevuta?.emessa&&!q.ricevuta?.annullata);
+    const nFail=(q.modelli||[]).filter(m=>m.stato==='Fallita').length;
     return(<div style={{display:'flex',flexDirection:'column',height:'100%'}}>
       <div style={{padding:'0.75rem 1rem',borderBottom:`1px solid ${C.b}`,display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0,background:C.s1,flexWrap:'wrap',gap:6}}>
         <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap',minWidth:0}}>
@@ -5421,8 +5383,8 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
               <div>
                 <span style={{color:C.t,fontSize:'0.82rem',fontWeight:500}}>{mod.nome_modello||`M${i+1}`}</span>
                 <div style={{color:C.t3,fontSize:'0.68rem',marginTop:1}}>
-                  {(mod.materials||[]).map(({mat_id,peso_g})=>{const m=mats.find(x=>x.id===mat_id);return m?`${matNomeL(m,colorLang)} ${peso_g}g`:null;}).filter(Boolean).join(' · ')}
-                  {mod.ore?` · ${mod.ore}h${mod.min>0?` ${mod.min}m`:''}`:''}{mod.m_op>0?` · ${fmtV(mod.m_op)} man.`:''}
+                  {(consumoEffettivo(mod).materials||[]).map(({mat_id,peso_g})=>{const m=mats.find(x=>x.id===mat_id);return m?`${matNomeL(m,colorLang)} ${fmtG(peso_g)}g`:null;}).filter(Boolean).join(' · ')}
+                  {(()=>{const e=consumoEffettivo(mod);return e.ore||e.min?` · ${+e.ore||0}h${e.min>0?` ${e.min}m`:''}`:'';})()}{mod.m_op>0?` · ${fmtV(mod.m_op)} man.`:''}
                 </div>
               </div>
               <Badge label={tSt(mod.stato,t)} color={qStaClr(mod.stato)}/>
@@ -5439,11 +5401,20 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
               </div>
             ))}
           </div>
+          {+q.costo_fallite>0&&<div style={{color:C.err,fontSize:'0.7rem',marginBottom:4}}>{t('fail_cost')}: {fmtV(q.costo_fallite)}</div>}
           {(q.metodi_pagamento||[]).length>0&&<div style={{color:C.t3,fontSize:'0.7rem'}}>{t('q_payment_methods')}: {(q.metodi_pagamento||[]).map(m=>m.nome).join(', ')}</div>}
         </div>}
         {isInt&&<div style={{background:'rgba(245,158,11,0.08)',border:`1px solid ${C.warnBr}`,borderRadius:7,padding:'0.75rem',marginBottom:12,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
           <span style={{color:C.t3,fontSize:'0.8rem'}}>{t('int_cost_label')}</span>
           <span style={{color:C.warn,fontWeight:700,fontSize:'1.1rem'}}>{fmtV(q.costo_prod)}</span>
+        </div>}
+        {/* Stampe fallite: completamento forzato / riapertura */}
+        {nFail>0&&tuttiConclusi(q.modelli)&&<div style={{background:q.completato_forzato?C.s2:C.warnBg,border:`1px solid ${q.completato_forzato?C.b:C.warnBr}`,borderRadius:7,padding:'0.75rem',marginBottom:12}}>
+          <div style={{color:q.completato_forzato?C.t2:C.warn,fontWeight:500,fontSize:'0.8rem',marginBottom:4}}>{t(q.completato_forzato?'q_forced_title':'q_force_title')} ({nFail}/{q.modelli.length})</div>
+          <div style={{color:C.t2,fontSize:'0.72rem',lineHeight:1.5,marginBottom:8}}>{t(q.completato_forzato?'q_forced_hint':isInt?'q_force_hint_int':'q_force_hint')}</div>
+          {q.completato_forzato
+            ?<Btn onClick={()=>!rcptLocked&&onUpdateQuote(withQuoteStato({...q,completato_forzato:false}))} sm disabled={rcptLocked}><RefreshCw size={11}/>{t('q_reopen_btn')}</Btn>
+            :<Btn onClick={()=>onUpdateQuote(withQuoteStato({...q,completato_forzato:true}))} sm variant="ok">✓ {t('q_force_btn')}</Btn>}
         </div>}
         {/* Avviso variazioni */}
         {hasC&&<div style={{background:C.warnBg,border:`1px solid ${C.warnBr}`,borderRadius:7,padding:'0.75rem',marginBottom:12}}>
@@ -5452,7 +5423,6 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
           <div style={{display:'flex',gap:6,marginTop:8,flexWrap:'wrap'}}>
             <Btn onClick={()=>onUpdatePrices(q.id)} sm variant="ok"><RefreshCw size={11}/>{t('q_update')}</Btn>
             <Btn onClick={()=>onFreeze(q.id)} sm variant="blue"><Lock size={11}/>{t('q_freeze')}</Btn>
-            <Btn onClick={()=>onDuplicate(q.id)} sm><Copy size={11}/>{t('q_dup')}</Btn>
           </div>
         </div>}
         {/* Note */}
@@ -5462,9 +5432,11 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
           <Btn onClick={()=>openPdf(buildPdfHtml(q,mats,printers,settings,false,lang,false))} variant="blue" sm><Eye size={11}/>{t('pdf_btn_int')}</Btn>
           <Btn onClick={()=>openPdf(buildPdfHtml(q,mats,printers,settings,false,lang,true))} variant="warn" sm><Eye size={11}/>{t('pdf_btn_cli')}</Btn>
           {q.stato==='Completato'&&<Btn onClick={()=>setSelRcptQ(q)} variant="ok" sm><FileText size={11}/>{t('rcpt_go')}</Btn>}
+          <Btn onClick={()=>onDuplicate(q.id)} sm><Copy size={11}/>{t('q_dup')}</Btn>
           <Btn onClick={()=>dlJson({_p3d_bundle:'v1',quote:q,prints:prints.filter(p=>p.quote_id===q.id)},`preventivo-${q.numero}-${q.data||'nd'}.json`)} variant="blue" sm><Download size={11}/>{t('q_export_single')}</Btn>
         </div>}
         {isInt&&<div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+          <Btn onClick={()=>onDuplicate(q.id)} sm><Copy size={11}/>{t('q_dup')}</Btn>
           <Btn onClick={()=>dlJson({_p3d_bundle:'v1',quote:q,prints:prints.filter(p=>p.quote_id===q.id)},`interno-${q.numero}-${q.data||'nd'}.json`)} variant="blue" sm><Download size={11}/>{t('q_export_single')}</Btn>
         </div>}
       </div>
@@ -5774,7 +5746,7 @@ function DefMatColorEditor({coloriMap,setSettings}){
   );
 }
 
-function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,setPrints,quotes,setQuotes,printers,setPrinters,clients,setClients,usedNums,setUsedNums,setReport,sessionFileName,setModal,setConfirm}){
+function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,setPrints,quotes,setQuotes,printers,setPrinters,clients,setClients,usedNums,setUsedNums,rcptNums,setRcptNums,setReport,sessionFileName,setModal,setConfirm}){
   const {t,lang,setLang}=useT();
   const fmtV=useFmt();
   const importAllRef=useRef();const importMatRef=useRef();const importCsvMatRef=useRef();const importCsvDualRef=useRef();const logoRef=useRef();
@@ -5796,12 +5768,12 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
   const [pendingDel,setPendingDel]=useState(null); /* {key,i,nome} */
   const askDel=(key,i,nome)=>setPendingDel({key,i,nome});
   const confirmDel=()=>{if(pendingDel){ssDel(pendingDel.key,pendingDel.i);}setPendingDel(null);};
-  const exportAll=()=>dlJson({mats,prints,quotes,printers,settings,usedNums,clients,_version:DATA_VERSION},`print3d-backup-${new Date().toISOString().slice(0,10)}.json`);
+  const exportAll=()=>dlJson({mats,prints,quotes,printers,settings,usedNums,clients,rcptNums,_version:DATA_VERSION},`print3d-backup-${oggiISO()}.json`);
   /* Stock Completo = materiali + bobine (tutto il dato materiale) */
-  const exportStock=()=>dlJson(mats,`stock-completo-${new Date().toISOString().slice(0,10)}.json`);
-  const exportMatCsv=()=>dlCsv(mats,`materiali-${new Date().toISOString().slice(0,10)}.csv`);
+  const exportStock=()=>dlJson(mats,`stock-completo-${oggiISO()}.json`);
+  const exportMatCsv=()=>dlCsv(mats,`materiali-${oggiISO()}.csv`);
   /* Export doppio: materiali + bobine */
-  const exportMatCsvDual=()=>dlCsvDual(mats,new Date().toISOString().slice(0,10));
+  const exportMatCsvDual=()=>dlCsvDual(mats,oggiISO());
   /* Import doppio: materiali + bobine */
   const importDualCsv=e=>{
     const files=Array.from(e.target.files||[]);
@@ -5855,7 +5827,7 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
     }).catch(err=>setReport({title:t('imp_err'),notes:[err.message],type:'err'}));
     e.target.value='';
   };
-  const importAll=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);if(!raw.mats&&!raw.prints&&!raw.quotes){setReport({title:t('imp_unknown'),notes:[t('imp_invalid')],type:'err'});return;}const mg=migrateBackup(raw);setMats(mg.mats);setPrints(mg.prints);setQuotes(mg.quotes);setPrinters(mg.printers);setSettings({...mg.settings,logo:settings.logo});setUsedNums(mg.usedNums);if(mg.clients)setClients(mg.clients);if(mg.rcptNums)setRcptNums(mg.rcptNums);setReport({title:t('imp_ok'),notes:[`${mg.mats.length} mat. · ${mg.prints.length} stampe · ${mg.quotes.length} prev.`,...mg.notes],type:mg.sourceVersion!==DATA_VERSION?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[t('imp_invalid'),`${err.message}`],type:'err'});}};r.readAsText(file);e.target.value='';};
+  const importAll=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);if(!raw.mats&&!raw.prints&&!raw.quotes){setReport({title:t('imp_unknown'),notes:[t('imp_invalid')],type:'err'});return;}const mg=migrateBackup(raw);setMats(mg.mats);setPrints(mg.prints);setQuotes(mg.quotes);setPrinters(mg.printers);setSettings({...mg.settings,logo:mg.settings.logo||settings.logo});setUsedNums(mg.usedNums);if(mg.clients)setClients(mg.clients);if(mg.rcptNums)setRcptNums(mg.rcptNums);setReport({title:t('imp_ok'),notes:[`${mg.mats.length} mat. · ${mg.prints.length} stampe · ${mg.quotes.length} prev.`,...mg.notes],type:mg.sourceVersion!==DATA_VERSION?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[t('imp_invalid'),`${err.message}`],type:'err'});}};r.readAsText(file);e.target.value='';};
   const importMatsCsv=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const result=parseCsvMats(ev.target.result,mats);if(!result.ok){setReport({title:t('imp_err'),notes:[t('inv_csv_err'),...result.errors],type:'err'});return;}setMats(result.mats);const{diff,errors}=result;const notes=[];if(diff.created.length)notes.push(`✨ Nuovi: ${diff.created.length} — ${diff.created.map(m=>m.nome).slice(0,5).join(', ')}${diff.created.length>5?'…':''}`);if(diff.updated.length)notes.push(`✏️ Modificati: ${diff.updated.length} — ${diff.updated.map(m=>m.nome).slice(0,5).join(', ')}${diff.updated.length>5?'…':''}`);if(diff.removed.length)notes.push(`🗑️ Rimossi: ${diff.removed.length} — ${diff.removed.map(m=>m.nome).slice(0,5).join(', ')}${diff.removed.length>5?'…':''}`);if(diff.unchanged.length)notes.push(`✓ Invariati: ${diff.unchanged.length} materiali`);errors.forEach(e=>notes.push(`⚠ ${e}`));setReport({title:`CSV importato — ${result.mats.length} materiali`,notes:notes.length?notes:['Nessuna modifica rilevata.'],type:diff.removed.length>0?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
   const importMats=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);const{mats:nm,notes,ok}=migrateMatsOnly(raw);if(!ok){setReport({title:t('imp_err'),notes,type:'err'});return;}setMats(nm);setReport({title:`${nm.length} materiali importati`,notes,type:'ok'});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
   const importLogo=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>ss('logo',ev.target.result);r.readAsDataURL(file);e.target.value='';};
@@ -6199,8 +6171,8 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
     const memClr=mem.pct>80?C.err:mem.pct>60?C.warn:C.ok;
     const doReset=()=>{
       setMats([]);setPrints([]);setQuotes([]);setClients([]);
-      setUsedNums([]);setRcptNums([]);
-      setSettings(DS());
+      setUsedNums([]);setRcptNums({});
+      setSettings({...DS});
       setReport(null);
       /* scolleghiamo il file di sessione — l'utente dovrà crearne uno nuovo */
       window.dispatchEvent(new CustomEvent('p3d_reset_session'));
@@ -6635,7 +6607,7 @@ function QuickCalc({ mats, printers, settings, onClose }) {
 }
 
 export default function App(){
-  const [mats,setMats]         =useState(()=>LS.get('m',DM));
+  const [mats,setMats]         =useState(()=>LS.get('m',DM).map(syncPrezzoMedio));
   const [prints,setPrints]     =useState(()=>LS.get('p',[]));
   const [quotes,setQuotes]     =useState(()=>LS.get('q',[]));
   const [printers,setPrinters] =useState(()=>LS.get('pr',DP));
@@ -6696,7 +6668,7 @@ export default function App(){
   useEffect(()=>{
     dataRef.current=buildSessionData(mats,prints,quotes,printers,settings,usedNums,clients,rcptNums);
     setMemUsage(calcMemUsage());
-  },[mats,prints,quotes,printers,settings,usedNums,clients]);
+  },[mats,prints,quotes,printers,settings,usedNums,clients,rcptNums]);
 
   /* keep fileHandleRef in sync */
   useEffect(()=>{fileHandleRef.current=fileHandle;},[fileHandle]);
@@ -6728,7 +6700,7 @@ export default function App(){
       ok=await writeToHandle(h,data);
     }
     if(!ok){
-      const fn=`p3d-sessione-${new Date().toISOString().slice(0,10)}.json`;
+      const fn=`p3d-sessione-${oggiISO()}.json`;
       dlSession(data,fn);ok=true;
     }
     if(ok){setLastSaved(new Date());if(showStatus){setSaveStatus('saved');setTimeout(()=>setSaveStatus('idle'),3000);}}
@@ -6856,7 +6828,7 @@ export default function App(){
 
   /* reset session: scollega il file handle */
   useEffect(()=>{
-    const h=()=>{setFileHandle(null);setSessionFileName('');};
+    const h=()=>{setFileHandle(null);setSessionFileName('');idbSetHandle(null);/* altrimenti al riavvio si ricollega al vecchio file */};
     window.addEventListener('p3d_reset_session',h);
     return()=>window.removeEventListener('p3d_reset_session',h);
   },[]);
@@ -6879,7 +6851,7 @@ export default function App(){
         if((m.spools||[]).length>0){
           const{spools:newSpools}=deductFromSpools(m.spools,used);
           const newStock=calcStockFromSpools(newSpools);
-          const newPrezzo=calcPrezzoMedio(newSpools,m.prezzo_manuale||m.prezzo);
+          const newPrezzo=calcPrezzoMedio(newSpools,m.prezzo_manuale||m.prezzo,m.prezzo_storico_archiviato_kg,m.qty_storica_g);
           return{...m,spools:newSpools,stock:Math.max(0,newStock),prezzo:newPrezzo||m.prezzo};
         }
         return{...m,stock:Math.max(0,m.stock-used)};
@@ -6894,7 +6866,7 @@ export default function App(){
       if((m.spools||[]).length>0){
         const{spools:newSpools}=deductFromSpools(m.spools,used);
         const newStock=calcStockFromSpools(newSpools);
-        const newPrezzo=calcPrezzoMedio(newSpools,m.prezzo_manuale||m.prezzo);
+        const newPrezzo=calcPrezzoMedio(newSpools,m.prezzo_manuale||m.prezzo,m.prezzo_storico_archiviato_kg,m.qty_storica_g);
         return{...m,spools:newSpools,stock:Math.max(0,newStock),prezzo:newPrezzo||m.prezzo};
       }
       return{...m,stock:Math.max(0,m.stock-used)};
@@ -6912,17 +6884,7 @@ export default function App(){
 
       const updatedModelli = q.modelli.map(m => m.id === modelId ? { ...m, stato: pStato } : m);
       
-      let qStato = 'In attesa';
-      const nonAnnullati = updatedModelli.filter(m => m.stato !== 'Annullato');
-      if (nonAnnullati.length > 0) {
-        if (nonAnnullati.every(m => m.stato === 'Completata')) qStato = 'Completato';
-        else if (nonAnnullati.some(m => m.stato === 'In corso')) qStato = 'Confermato';
-        else if (nonAnnullati.some(m => m.stato === 'Fallita')) qStato = 'In attesa';
-      } else if (updatedModelli.length > 0) {
-        qStato = 'Annullato';
-      }
-      
-      return { ...q, modelli: updatedModelli, stato: qStato };
+      return withQuoteStato({ ...q, modelli: updatedModelli });
     }));
   };
 
@@ -6933,7 +6895,7 @@ export default function App(){
   const updateSpools=updatedMat=>{setMats(ms=>ms.map(m=>m.id===updatedMat.id?updatedMat:m));setModal(null);};
   const addPrint=f=>{
     let pr={...f,id:uid(),stock_deducted:false,waste_deducted:false};
-    if(f.stato==='Completata'){applyStock(f.materials);pr={...pr,stock_deducted:true};}
+    if(f.stato==='Completata'){applyStock(f.materials);pr={...pr,stock_deducted:true,scalato:scaricoReale(f.materials,mats)};}
     setPrints(ps=>[pr,...ps]);setModal(null);
     /* se creata già fallita, chiedi consumo materiale */
     if(f.stato==='Fallita'&&f.materials.length>0){
@@ -6948,54 +6910,61 @@ export default function App(){
     const isF = f.stato === 'Fallita';
     let upd = { ...f };
     
+    /* esce da Fallita: se i dati non erano mai stati inseriti vale ancora lo scarico fatto da completata */
+    if(wasF && !isF) upd = f.stock_deducted ? { ...upd, fallimento: null } : { ...upd, fallimento: null, waste_deducted: false, scalato: null };
     if(isC && !wasC && !f.stock_deducted){
       applyStock(f.materials);
-      upd = { ...upd, stock_deducted: true };
+      upd = { ...upd, stock_deducted: true, scalato: scaricoReale(f.materials, mats) };
     }
+    /* da Completata a Fallita: ricorda quanto era stato scalato, così si può restituire la differenza */
+    if(isF && wasC && f.stock_deducted && !upd.scalato) upd = { ...upd, scalato: sommaPerMat(old.materials) };
+    /* stampa già completata: il costo consuntivato non si ricalcola con i prezzi di oggi */
+    const stessoConsumo = p => JSON.stringify([p.printer_id,p.ore,p.min,+p.m_op||0,(p.materials||[]).map(m=>[m.mat_id,+m.peso_g||0])]);
+    if((isC && wasC) || (isF && wasF && stessoConsumo(old)===stessoConsumo(f))) upd = { ...upd, costo: old.costo, cost_detail: old.cost_detail };
     
     // Sincronizza lo stato (es. da In attesa a In corso)
-    syncQStato(f.quote_id, f.quote_model_id, f.stato);
-
-    // --- SINCRONIZZAZIONE COMPLETA DATI TECNICI (Stampa -> Preventivo) ---
     if (f.quote_id && f.quote_model_id) {
+      /* stampa → preventivo: stato, dati tecnici e totali in un solo passaggio */
       setQuotes(qs => qs.map(q => {
-        if (q.id === f.quote_id) {
-          const newModelli = (q.modelli || []).map(m => {
-            // Troviamo il modello corrispondente e copiamo TUTTI i nuovi valori
-            if (m.id === f.quote_model_id) {
-              return { 
-                ...m, 
-                m_op: f.m_op,
-                printer_id: f.printer_id,
-                materials: f.materials,
-                ore: f.ore,
-                min: f.min
-              };
-            }
-            return m;
-          });
-          return { ...q, modelli: newModelli };
-        }
-        return q;
+        if (q.id !== f.quote_id) return q;
+        const newModelli = (q.modelli || []).map(m => m.id === f.quote_model_id
+          ? { ...m, stato: f.stato, m_op: q.uso_interno ? 0 : f.m_op, printer_id: f.printer_id, materials: f.materials, ore: f.ore, min: f.min, fallimento: upd.fallimento || null }
+          : m);
+        return withQuoteStato(riallineaTotali(q, newModelli, mats, printers, settings));
       }));
-    }
-    // --- FINE SINCRONIZZAZIONE ---
+    } else syncQStato(f.quote_id, f.quote_model_id, f.stato);
 
     setPrints(ps => ps.map(p => p.id === f.id ? upd : p));
     setModal(null);
-    /* se appena dichiarata fallita (non lo era prima) e non già gestita, apri modale scarti */
-    if(isF && !wasF && !f.waste_deducted && f.materials.length>0){
-      setModal({type:'waste',data:upd});
-    }
+    /* appena dichiarata fallita: chiedi tempo e consumo reali */
+    if(isF && !wasF) setModal({type:'waste',data:upd});
   };
-  const handleWasteSave=useCallback((doDeduct,qtys)=>{
-    if(doDeduct&&qtys.length>0){
-      applyWaste(qtys.filter(q=>q.peso_g>0));
-      /* marca la stampa come waste_deducted */
-      setPrints(ps=>ps.map(p=>p.id===modal?.data?.id?{...p,waste_deducted:true}:p));
-    }
+  /* dati del fallimento: aggiorna magazzino (una sola volta), costo della stampa e preventivo */
+  const restituisci=list=>setMats(ms=>ms.map(m=>{
+    const g=list.filter(x=>x.mat_id===m.id).reduce((s,x)=>s+x.peso_g,0);
+    if(g<=0)return m;
+    if((m.spools||[]).length>0){const spools=returnToSpools(m.spools,g);return{...m,spools,stock:calcStockFromSpools(spools)};}
+    return{...m,stock:Math.round((m.stock+g)*100)/100};
+  }));
+  const handleWasteSave=(fallimento,scala)=>{
+    const pr=prints.find(p=>p.id===modal?.data?.id)||modal?.data;
     setModal(null);
-  },[applyWaste,modal]);
+    if(!pr)return;
+    /* scala solo la differenza rispetto a quanto già tolto dal magazzino (la prima volta: tutto) */
+    let scalato=pr.scalato||null;
+    if(scala){
+      const gia=pr.waste_deducted||pr.stock_deducted?(pr.scalato||[]):[];
+      const diff=diffScarico(fallimento.materials,gia);
+      const fuori=scaricoReale(diff.filter(x=>x.peso_g>0),mats),dentro=diff.filter(x=>x.peso_g<0).map(x=>({...x,peso_g:-x.peso_g}));
+      if(fuori.length)applyWaste(fuori);
+      if(dentro.length)restituisci(dentro);
+      scalato=sommaPerMat([...gia,...fuori,...dentro.map(x=>({...x,peso_g:-x.peso_g}))]);
+    }
+    const c=calcCost({modelli:[{...pr,stato:'Fallita',fallimento}],c_kwh:settings.c_kwh,matsDb:mats,printers});
+    setPrints(ps=>ps.map(p=>p.id===pr.id?{...p,fallimento,scalato,waste_deducted:p.waste_deducted||scala,stock_deducted:scala?false:p.stock_deducted,costo:c.total,cost_detail:c}:p));
+    if(pr.quote_id&&pr.quote_model_id)setQuotes(qs=>qs.map(q=>q.id!==pr.quote_id?q
+      :withQuoteStato(riallineaTotali(q,(q.modelli||[]).map(m=>m.id===pr.quote_model_id?{...m,fallimento}:m),mats,printers,settings))));
+  };
 
   const addQuote = f => {
     const qId = uid();
@@ -7030,8 +6999,13 @@ export default function App(){
     setPrints(ps => [...newPrints, ...ps]);
     setModal(null);
   };
-  const editQuote = f => {
-    const sn = makeSnapshot(f, mats, printers, settings.c_kwh);
+  const editQuote = ({_mantieniCosti, ...f}) => {
+    const snNow = makeSnapshot(f, mats, printers, settings.c_kwh);
+    /* costi mantenuti: resta anche il riferimento dei prezzi di allora */
+    const sn = _mantieniCosti && f.snapshot ? {
+      mat_prices:{...snNow.mat_prices,...f.snapshot.mat_prices},
+      printer_params:{...snNow.printer_params,...f.snapshot.printer_params},
+      c_kwh:f.snapshot.c_kwh ?? snNow.c_kwh } : snNow;
     setQuotes(qs => qs.map(q => q.id === f.id ? { ...f, congelato: false, snapshot: sn } : q));
 
     // Aggiorna stampe collegate + crea stampe per i nuovi modelli aggiunti
@@ -7100,10 +7074,8 @@ export default function App(){
 
     setModal(null);
   };
-  const updateQuotePrices = qid => {
-    setQuotes(qs => qs.map(q => {
-      if (q.id !== qid) return q;
-      
+  /* ricalcola costi e prezzo di un preventivo con i prezzi attuali */
+  const recalcQuote = q => {
       const mList = q.modelli && q.modelli.length > 0 ? q.modelli : [{
         id: uid(), nome_modello: 'Modello', printer_id: q.printer_id, materials: q.materials || [], ore: q.ore, min: q.min, m_op: q.m_op, servizi: q.servizi || [], stato: q.stato
       }];
@@ -7118,17 +7090,10 @@ export default function App(){
         })
       }));
       
-      const costs = calcCost({modelli: newModelli, c_kwh: settings.c_kwh, matsDb: mats, corriere_prezzo: q.uso_interno ? 0 : (+q.corriere_prezzo || 0), printers});
-      const effMarkup = q.uso_interno ? 0 : q.markup;
-      const effMarkupExtra = q.uso_interno ? 0 : q.markup_extra;
-      const effIva = q.uso_interno ? 0 : q.iva;
-      const effRitenuta = q.uso_interno ? false : (q.ritenuta && settings.regime === 'occasionale');
-      const sale = calcSale(costs.total, effMarkup, effMarkupExtra, effIva, effRitenuta);
       const sn = makeSnapshot({ ...q, modelli: newModelli }, mats, printers, settings.c_kwh);
-      
-      return { ...q, modelli: newModelli, costo_prod: costs.total, prezzo: sale.totale, imponibile: sale.imponibile, iva_amt: sale.ivaAmt, ritenuta_amt: sale.ritenuta_amt, cost_detail: costs, congelato: false, snapshot: sn };
-    }));
+      return { ...q, modelli: newModelli, ...calcTotali(q, newModelli, mats, printers, settings).campi, congelato: false, snapshot: sn };
   };
+  const updateQuotePrices = qid => setQuotes(qs => qs.map(q => q.id === qid ? recalcQuote(q) : q));
   const freezeQuote=qid=>setQuotes(qs=>qs.map(q=>q.id===qid?{...q,congelato:true}:q));
   const updateQuote=q=>setQuotes(qs=>qs.map(x=>x.id===q.id?q:x));
   const duplicateQuote = qid => {
@@ -7145,6 +7110,7 @@ export default function App(){
       ...mod,
       id: uid(),
       stato: 'In attesa',
+      fallimento: null,
       m_op: q.uso_interno ? 0 : mod.m_op,
       servizi: q.uso_interno ? [] : mod.servizi,
       materials: mod.materials.map(m => {
@@ -7153,15 +7119,17 @@ export default function App(){
       })
     }));
     
-    const costs = calcCost({modelli: newModelli, c_kwh: settings.c_kwh, matsDb: mats, corriere_prezzo: q.uso_interno ? 0 : (+q.corriere_prezzo || 0), printers});
-    const effMarkup = q.uso_interno ? 0 : q.markup;
-    const effMarkupExtra = q.uso_interno ? 0 : q.markup_extra;
-    const effIva = q.uso_interno ? 0 : q.iva;
-    const effRitenuta = q.uso_interno ? false : (q.ritenuta && settings.regime === 'occasionale');
-    const sale = calcSale(costs.total, effMarkup, effMarkupExtra, effIva, effRitenuta);
     const sn = makeSnapshot({ ...q, modelli: newModelli }, mats, printers, settings.c_kwh);
     
-    const dup = { ...q, id: uid(), numero: newNum, stato: 'In attesa', modelli: newModelli, costo_prod: costs.total, prezzo: sale.totale, imponibile: sale.imponibile, iva_amt: sale.ivaAmt, ritenuta_amt: sale.ritenuta_amt, cost_detail: costs, congelato: false, snapshot: sn };
+    const dup = { ...q, id: uid(), numero: newNum, stato: 'In attesa', modelli: newModelli, ...calcTotali(q, newModelli, mats, printers, settings).campi, congelato: false, snapshot: sn,
+      completato_forzato: false, ricevuta: null, ricevute_archivio: [] };/* la copia non eredita la ricevuta */
+    const dupPrints = newModelli.map(mod => {
+      const pc = calcCost({modelli: [mod], c_kwh: settings.c_kwh, matsDb: mats, printers});
+      return { id: uid(), nome: `${newNum} — ${mod.nome_modello}`, nome_progetto: q.nome_progetto||'', data: q.data, printer_id: mod.printer_id,
+        materials: mod.materials, ore: mod.ore, min: mod.min, stato: 'In attesa', cliente: q.cliente, note: `Modello associato al preventivo ${newNum}`,
+        m_op: mod.m_op, costo: pc.total, cost_detail: pc, quote_id: dup.id, quote_model_id: mod.id, stock_deducted: false, waste_deducted: false };
+    });
+    setPrints(ps => [...dupPrints, ...ps]);
     
     setQuotes(qs => [dup, ...qs]);
     setUsedNums(un => [...un, newNum]);
@@ -7176,15 +7144,8 @@ export default function App(){
           setQuotes(qs=>qs.map(q=>{
             if(q.id!==pr.quote_id)return q;
             const newModelli=(q.modelli||[]).filter(m=>m.id!==pr.quote_model_id);
-            // Ricalcola stato preventivo
-            let qStato='In attesa';
-            const nonAnnullati=newModelli.filter(m=>m.stato!=='Annullato');
-            if(nonAnnullati.length>0){
-              if(nonAnnullati.every(m=>m.stato==='Completata'))qStato='Completato';
-              else if(nonAnnullati.some(m=>m.stato==='In corso'))qStato='Confermato';
-            }else if(newModelli.length===0)qStato='In attesa';
-            else qStato='Annullato';
-            return{...q,modelli:newModelli,stato:qStato};
+            /* toglie solo il costo del modello eliminato: gli altri restano ai prezzi registrati */
+            return withQuoteStato(newModelli.length?{...q,modelli:newModelli,...totaliMantenendoCosti(q,q,newModelli,mats,printers,settings)}:recalcQuote({...q,modelli:newModelli}));
           }));
         }
       }
@@ -7398,7 +7359,7 @@ export default function App(){
               ))}
             </div>
             <main style={{flex:1,overflowY:'auto',padding:'1.25rem 1.5rem'}}>
-              <SettingsView settingsSub={settingsSub} settings={settings} setSettings={setSettings} mats={mats} setMats={setMats} prints={prints} setPrints={setPrints} quotes={quotes} setQuotes={setQuotes} printers={printers} setPrinters={setPrinters} clients={clients} setClients={setClients} usedNums={usedNums} setUsedNums={setUsedNums} sessionFileName={sessionFileName} setModal={setModal} setConfirm={setConfirm}/>
+              <SettingsView settingsSub={settingsSub} settings={settings} setSettings={setSettings} mats={mats} setMats={setMats} prints={prints} setPrints={setPrints} quotes={quotes} setQuotes={setQuotes} printers={printers} setPrinters={setPrinters} clients={clients} setClients={setClients} usedNums={usedNums} setUsedNums={setUsedNums} rcptNums={rcptNums} setRcptNums={setRcptNums} sessionFileName={sessionFileName} setModal={setModal} setConfirm={setConfirm}/>
             </main>
           </div>
         )}
@@ -7431,7 +7392,7 @@ export default function App(){
       {modal?.type==='quote_edit'&&<Modal title={t('edit_quote_title')} onClose={()=>setModal(null)} wide maxWidth={1100}><QuoteForm mats={mats} printers={printers} settings={settings} quotes={quotes} clients={clients} usedNums={usedNums} prints={prints} init={modal.data} isEdit onSave={f=>editQuote({...modal.data,...f})} onClose={()=>setModal(null)} onDeletePrint={id=>setPrints(ps=>ps.filter(p=>p.id!==id))}/></Modal>}
       {modal?.type==='stock'   &&<Modal title={t('stk_upd')} onClose={()=>setModal(null)}><StockForm mat={modal.data} onSave={ns=>updateStock(modal.data.id,ns)} onClose={()=>setModal(null)}/></Modal>}
       {modal?.type==='spools'  &&<Modal title={t('spool_title')} onClose={()=>setModal(null)} wide><SpoolManager mat={modal.data} onSave={updateSpools} onClose={()=>setModal(null)}/></Modal>}
-      {modal?.type==='waste'   &&<Modal title={`⚠ ${t('st_fallita')} — ${t('print_form_materials')}`} onClose={()=>handleWasteSave(false,[])}><WasteForm print={modal.data} mats={mats} onSave={handleWasteSave} onClose={()=>handleWasteSave(false,[])}/></Modal>}
+      {modal?.type==='waste'   &&<Modal title={`⚠ ${t('fail_box')}`} onClose={()=>setModal(null)}><WasteForm print={modal.data} mats={mats} onSave={handleWasteSave} onClose={()=>setModal(null)}/></Modal>}
       {showQuickCalc&&<Modal title={t('quick_calc_title')} onClose={()=>setShowQuickCalc(false)}><QuickCalc mats={mats} printers={printers} settings={settings} onClose={()=>setShowQuickCalc(false)}/></Modal>}
       {confirm&&(()=>{
         const linkedPrints=confirm.type==='quote'?prints.filter(p=>p.quote_id===confirm.id):[];

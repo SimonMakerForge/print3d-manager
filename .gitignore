@@ -23,3 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 package-lock.json
+
+# Cartelle locali: exe compilati, icone di lavoro, grafo del codice
+dist_electron
+/build
+graphify-out
+
+# Backup ed exe di prova locali (contengono dati personali)
+/_archivio
