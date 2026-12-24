@@ -3,6 +3,32 @@
 Le versioni dalla 2.44 alla 2.48 non sono state pubblicate su GitHub: le loro novità sono raccolte qui sotto.
 Versions 2.44 to 2.48 were not released on GitHub: their changes are collected below.
 
+## V2.50 - 2026-12-24
+
+### Italiano
+
+**Importazione CSV**
+- Fix: importando un CSV si cancellavano le bobine registrate, lo storico dei prezzi e i materiali con lo stesso nome di un altro. Ora si aggiornano solo i campi presenti nel file e tutto il resto rimane
+- Nuovo: prima di importare, una finestra mostra materiali nuovi, modificati e rimossi, e avvisa se si perdono bobine; i dati cambiano solo dopo la conferma
+- I materiali con lo stesso nome si distinguono per marca, codice e colore
+- Se il prezzo di un materiale si calcola dalle bobine, quello del CSV non lo sostituisce e la riga viene segnalata
+
+**Lingua**
+- Completata la traduzione in inglese: preventivi, magazzino, importazioni, impostazioni, avvisi, lista materiali e lista ricevute
+- I nomi dei filamenti seguono ovunque la lingua scelta per i colori, anche nel PDF interno, nelle ricevute, nelle liste e negli avvisi
+
+### English
+
+**CSV import**
+- Fix: importing a CSV deleted registered spools, price history and materials sharing their name with another one. Now only the fields in the file are updated and everything else is kept
+- New: before importing, a window shows new, changed and removed materials and warns if spools would be lost; data changes only after you confirm
+- Materials with the same name are told apart by brand, code and color
+- If a material's price is calculated from its spools, the CSV price does not replace it and the row is reported
+
+**Language**
+- English translation completed: quotes, inventory, imports, settings, alerts, material list and receipt list
+- Filament names follow the language chosen for colors everywhere, including the internal PDF, receipts, lists and alerts
+
 ## V2.49 - 2026-12-24
 
 ### Italiano

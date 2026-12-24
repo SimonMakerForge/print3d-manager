@@ -18,7 +18,7 @@
 import { useState, useEffect, useRef, useCallback, createContext, useContext, Fragment } from "react";
 import { LayoutDashboard,Layers,Package,Printer,FileText,Settings,Plus,Edit2,Trash2,X,Search,AlertTriangle,RefreshCw,ChevronRight,ChevronLeft,Download,Upload,Eye,Minus,Users,Copy,Lock,Calculator,Archive } from "lucide-react";
 
-const APP_VERSION='V2.49';
+const APP_VERSION='V2.50';
 const DATA_VERSION='11';
 
 /* ══ I18N ══ */
@@ -453,6 +453,7 @@ const TRANSLATIONS={
     csv_rem_warn:'Questi materiali sono presenti nel database ma non nel CSV. Verranno eliminati se confermi.',
     csv_no_change:'Nessuna modifica rilevata — il database è già allineato con il CSV.',
     csv_confirm:'Conferma importazione',
+    csv_p_spools:'Bobine da importare',
     csv_lost_spools:'{n} bobine registrate verranno cancellate.',
     csv_e_price:'Riga {r}: "{n}" — prezzo non aggiornato, perché si calcola dalle bobine registrate.',
     csv_f_materiale:'Materiale',
@@ -944,6 +945,7 @@ const TRANSLATIONS={
     csv_rem_warn:'These materials are in the database but not in the CSV. They will be deleted if you confirm.',
     csv_no_change:'No changes found — the database already matches the CSV.',
     csv_confirm:'Confirm import',
+    csv_p_spools:'Spools to import',
     csv_lost_spools:'{n} registered spools will be deleted.',
     csv_e_price:'Row {r}: "{n}" — price not updated because it is calculated from the registered spools.',
     csv_f_materiale:'Material',
@@ -6172,7 +6174,7 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
       if(!spoolFile)avvisi.unshift(t('csv_dual_warn_missing'));
       setReport(null);
       setCsvReport({diff:d,errors:errs.map(x=>x.replace(/^⚠ /,'')),mats:newMats,avvisi,
-        info:spoolCount?[`🪛 ${t('csv_dual_spools_imported')}: ${spoolCount}`]:[],
+        info:spoolCount?[`🪛 ${t('csv_p_spools')}: ${spoolCount}`]:[],
         esito:{title:t('csv_dual_ok'),notes:[...notes,...errs],type:hasWarn?'warn':'ok'}});
     }).catch(err=>setReport({title:t('imp_err'),notes:[err.message],type:'err'}));
     e.target.value='';
