@@ -30,6 +30,10 @@ const mkT=lang=>{
   const T=TRANSLATIONS[lang]||TRANSLATIONS.it;
   return k=>T[k]??TRANSLATIONS.it[k]??k;
 };
+/* testo con segnaposto: tf(t,'chiave',{n:3}) sostituisce {n} */
+const tf=(t,k,v)=>t(k).replace(/\{(\w+)\}/g,(m,x)=>v[x]??m);
+/* lingua dei nomi colore: inglese se richiesto nelle impostazioni */
+const linguaColori=(settings,lang)=>settings?.colori_en&&lang==='it'?'en':lang;
 const TRANSLATIONS={
   it:{
     /* nav */
@@ -397,6 +401,165 @@ const TRANSLATIONS={
     spool_autogen_full:'complete da',spool_autogen_partial:'parziale da',
     spool_autogen_skip:'No, inserisco manualmente',spool_autogen_go:'Genera bobine',
     spool_stock_gap:'Stock non ancora assegnato',spool_stock_gap_hint:'Grammi di stock del materiale non ancora coperti dalle bobine registrate.',
+    /* preventivi e stampe */
+    q_save_edit:'Salva modifiche',
+    q_save_new:'Salva preventivo',
+    q_err_client:'Inserisci il cliente',
+    q_err_num_used:'Numero "{n}" già usato',
+    q_err_num_exists:'Il numero "{n}" esiste già.',
+    q_date:'Data',
+    q_del_word:'Preventivo',
+    q_del_linked:'{n} stampa/e collegata/e.',
+    q_labor_short:'man.',
+    cb_company_total:'Costo totale aziendale:',
+    cb_withholding:'Rit.:',
+    chg_mat_deleted:'Materiale eliminato (ID:{id})',
+    chg_printer_deleted:'Stampante eliminata',
+    chg_consumption:'consumo',
+    chg_amort:'ammort.',
+    chg_energy:'Energia',
+    mr_real:'Reale',
+    mr_committed:'Imp.attivi',
+    mr_other:'Questo form altri',
+    mr_avail:'Disp.',
+    mr_comm_short:'imp.',
+    err_file_invalid:'Errore: file non valido.',
+    /* magazzino */
+    inv_c_mats:'Materiali',
+    inv_c_value:'Valore',
+    inv_c_open:'Aperte',
+    inv_c_spools:'bob.',
+    inv_c_crit:'crit.',
+    inv_c_tot_inv:'tot. inv.',
+    inv_c_total:'tot.',
+    riord_ask1:'Bobina aggiunta. Disattivo',
+    riord_word:'Riordinato',
+    yes:'Sì',
+    no:'No',
+    riord_done:'Riordinato verrà disattivato al salvataggio.',
+    stk_low_title:'Stock insufficiente per:',
+    stk_low_row:'richiesti {a}g, disponibili {b}g → azzerato',
+    stk_low_end:'Lo stock verrà azzerato.',
+    diam_resin:'Resina',
+    /* importazione CSV e backup */
+    csv_p_sub:'materiali nel file · verifica le modifiche prima di confermare',
+    csv_new:'Nuovi',
+    csv_mod:'Modificati',
+    csv_same:'Invariati',
+    csv_rem:'Rimossi',
+    csv_new_t:'Nuovi materiali',
+    csv_mod_t:'Materiali modificati',
+    csv_rem_t:'Rimossi dal database (assenti nel CSV)',
+    csv_rem_warn:'Questi materiali sono presenti nel database ma non nel CSV. Verranno eliminati se confermi.',
+    csv_no_change:'Nessuna modifica rilevata — il database è già allineato con il CSV.',
+    csv_confirm:'Conferma importazione',
+    csv_done:'Importazione completata: {x}.',
+    csv_n_new:'{n} nuovi',
+    csv_n_mod:'{n} modificati',
+    csv_n_rem:'{n} rimossi',
+    csv_n_none:'nessuna modifica',
+    csv_f_materiale:'Materiale',
+    csv_f_tipo_mat:'Tipo Mat.',
+    csv_f_nome_colore:'Nome Colore',
+    csv_f_codice:'Codice',
+    csv_f_marca:'Produttore',
+    csv_f_colore:'Colore',
+    csv_f_diam:'Formato',
+    csv_f_prezzo:'Prezzo/kg',
+    csv_f_markup:'Markup %',
+    csv_f_fallimento_pct:'Fallimento %',
+    csv_f_stock:'Stock (g)',
+    csv_f_soglia:'Soglia min (g)',
+    csv_f_note:'Note',
+    csv_e_spools_empty:'File bobine senza dati.',
+    csv_e_spool_row:'Riga {r}: materiale_id "{id}" non trovato — bobina saltata.',
+    csv_e_empty:'File CSV vuoto.',
+    csv_e_nodata:'File CSV senza dati (solo intestazione o vuoto).',
+    csv_e_name:'Riga {r}: campo "nome" mancante — riga saltata.',
+    csv_e_dup:'Riga {r}: "{n}" duplicato nel CSV — seconda occorrenza saltata.',
+    imp_csv_title:'CSV importato — {n} materiali',
+    imp_no_change:'Nessuna modifica rilevata.',
+    imp_n_mats:'{n} materiali importati',
+    imp_counts:'{m} mat. · {p} stampe · {q} prev.',
+    imp_mats_word:'materiali',
+    mig_printers:'Stampanti default ripristinate.',
+    mig_7:'Migrazione v7→v8: campi materiale/tipo_mat/nome_colore aggiunti automaticamente.',
+    mig_8:'Migrazione v8→v9: gestione bobine (spools) aggiunta. I materiali esistenti partono con 0 bobine.',
+    mig_9:'Migrazione v9→v10: sistema ricevute aggiunto.',
+    mig_10:'Migrazione →v11: archivio storico ricevute aggiunto.',
+    mig_format:'Formato',
+    imp_file_invalid:'File non valido.',
+    /* impostazioni, salvataggio, dashboard */
+    set_iva_zero:'IVA 0% per questo regime',
+    set_withholding:'Ritenuta d\'acconto',
+    set_formula_mat:'Costo materiali',
+    set_formula_tot:'Costo totale',
+    set_formula_ship:'Corriere',
+    lang_active:'attiva',
+    tema_active:'attivo',
+    tema_n_scuro_1:'Notte',
+    tema_n_scuro_2:'Oceano',
+    tema_n_scuro_3:'Viola',
+    tema_n_chiaro_1:'Classico',
+    tema_n_chiaro_2:'Cielo',
+    tema_n_chiaro_3:'Foresta',
+    tema_s_bg:'Sfondo',
+    tema_s_s1:'Pannelli',
+    tema_s_s2:'Schede',
+    tema_s_s3:'Input',
+    tema_s_b:'Bordi',
+    tema_s_t:'Primario',
+    tema_s_t2:'Secondario',
+    tema_s_t3:'Hint',
+    tema_s_a:'Accento',
+    tema_s_ok:'Successo',
+    tema_s_warn:'Avviso',
+    tema_s_err:'Errore',
+    set_data_format:'formato dati',
+    about_free:'Software gratuito',
+    dash_unknown:'Sconosciuto',
+    sess_save_err:'Errore salvataggio',
+    sess_perm_denied:'Permesso di scrittura negato. Il file non può essere usato per il salvataggio automatico.',
+    sess_found:'File trovato con dati salvati il: {d}\n\nVuoi caricare i dati da questo file?\n\n• OK     → Carica i dati (i dati correnti verranno sostituiti)\n• Annulla → Collega solo il file (i dati correnti restano, il file verrà aggiornato al prossimo salvataggio)',
+    sess_unsaved:'Dati non salvati su file. Esportare un backup prima di chiudere?',
+    sess_closed_fsa:'File di sessione aggiornato automaticamente.',
+    sess_closed_dl:'File scaricato nella cartella Download.',
+    /* PDF, ricevute e liste stampabili */
+    ml_title:'Lista Materiali',
+    ml_count:'materiali',
+    ml_filters:'Filtri',
+    ml_mats:'Materiali',
+    ml_stock_tot:'Stock totale',
+    ml_value_inv:'Valore inv.',
+    ml_low:'Stock basso',
+    ml_out:'Esauriti',
+    ml_h_mat:'Materiale',
+    ml_h_status:'Stato',
+    ml_h_value:'Valore',
+    ml_h_spools:'Bobine',
+    ml_h_price:'Prezzo/kg',
+    ml_st_out:'Esaurito',
+    ml_st_low:'Basso',
+    rl_title:'Lista Ricevute',
+    rl_count:'ricevute',
+    rl_amount:'Importo',
+    rl_status:'Stato',
+    rl_issued:'Emessa',
+    rl_draft:'Bozza',
+    rcpt_void_reason:'Motivazione annullamento',
+    rcpt_archived:'storico',
+    pdf_err_open:'Impossibile aprire il documento. Controlla i permessi popup del browser.',
+    pdf_err_gen:'Errore nella generazione del PDF',
+    /* esempi nei campi vuoti */
+    ph_code:'es. PLW-175',
+    ph_brand:'es. Bambu Lab',
+    ph_model:'es. P1S',
+    ph_company:'Rossi Srl (opzionale)',
+    ph_spool:'es. Printer 1, Scorta...',
+    ph_lot:'es. BL-2025-001',
+    ph_print:'es. Supporto smartphone',
+    ph_qmodel:'Es. Ingranaggio 1',
+    ph_service:'Descrizione della prestazione...',
   },
   en:{
     nav_dash:'Dashboard',nav_mat:'Materials',nav_inv:'Material Inventory',nav_pr:'Printers',
@@ -732,6 +895,165 @@ const TRANSLATIONS={
     spool_autogen_full:'full at',spool_autogen_partial:'partial at',
     spool_autogen_skip:'No, I will add manually',spool_autogen_go:'Generate spools',
     spool_stock_gap:'Unassigned stock',spool_stock_gap_hint:'Grams of material stock not yet covered by registered spools.',
+    /* preventivi e stampe */
+    q_save_edit:'Save changes',
+    q_save_new:'Save quote',
+    q_err_client:'Enter the customer',
+    q_err_num_used:'Number "{n}" already used',
+    q_err_num_exists:'Number "{n}" already exists.',
+    q_date:'Date',
+    q_del_word:'Quote',
+    q_del_linked:'{n} linked print(s).',
+    q_labor_short:'labor',
+    cb_company_total:'Total company cost:',
+    cb_withholding:'WHT:',
+    chg_mat_deleted:'Material deleted (ID:{id})',
+    chg_printer_deleted:'Printer deleted',
+    chg_consumption:'consumption',
+    chg_amort:'amort.',
+    chg_energy:'Energy',
+    mr_real:'Actual',
+    mr_committed:'Committed',
+    mr_other:'Other rows here',
+    mr_avail:'Avail.',
+    mr_comm_short:'comm.',
+    err_file_invalid:'Error: invalid file.',
+    /* magazzino */
+    inv_c_mats:'Materials',
+    inv_c_value:'Value',
+    inv_c_open:'Open',
+    inv_c_spools:'sp.',
+    inv_c_crit:'low',
+    inv_c_tot_inv:'total inv.',
+    inv_c_total:'total',
+    riord_ask1:'Spool added. Turn off',
+    riord_word:'Reordered',
+    yes:'Yes',
+    no:'No',
+    riord_done:'Reordered will be turned off when you save.',
+    stk_low_title:'Not enough stock for:',
+    stk_low_row:'{a}g needed, {b}g available → set to zero',
+    stk_low_end:'Stock will be set to zero.',
+    diam_resin:'Resin',
+    /* importazione CSV e backup */
+    csv_p_sub:'materials in the file · check the changes before confirming',
+    csv_new:'New',
+    csv_mod:'Changed',
+    csv_same:'Unchanged',
+    csv_rem:'Removed',
+    csv_new_t:'New materials',
+    csv_mod_t:'Changed materials',
+    csv_rem_t:'Removed from the database (not in the CSV)',
+    csv_rem_warn:'These materials are in the database but not in the CSV. They will be deleted if you confirm.',
+    csv_no_change:'No changes found — the database already matches the CSV.',
+    csv_confirm:'Confirm import',
+    csv_done:'Import complete: {x}.',
+    csv_n_new:'{n} new',
+    csv_n_mod:'{n} changed',
+    csv_n_rem:'{n} removed',
+    csv_n_none:'no changes',
+    csv_f_materiale:'Material',
+    csv_f_tipo_mat:'Mat. Type',
+    csv_f_nome_colore:'Color Name',
+    csv_f_codice:'Code',
+    csv_f_marca:'Brand',
+    csv_f_colore:'Color',
+    csv_f_diam:'Format',
+    csv_f_prezzo:'Price/kg',
+    csv_f_markup:'Markup %',
+    csv_f_fallimento_pct:'Failure %',
+    csv_f_stock:'Stock (g)',
+    csv_f_soglia:'Min. threshold (g)',
+    csv_f_note:'Notes',
+    csv_e_spools_empty:'Spool file has no data.',
+    csv_e_spool_row:'Row {r}: materiale_id "{id}" not found — spool skipped.',
+    csv_e_empty:'Empty CSV file.',
+    csv_e_nodata:'CSV file has no data (header only or empty).',
+    csv_e_name:'Row {r}: "nome" field missing — row skipped.',
+    csv_e_dup:'Row {r}: "{n}" duplicated in the CSV — second occurrence skipped.',
+    imp_csv_title:'CSV imported — {n} materials',
+    imp_no_change:'No changes found.',
+    imp_n_mats:'{n} materials imported',
+    imp_counts:'{m} mat. · {p} prints · {q} quotes',
+    imp_mats_word:'materials',
+    mig_printers:'Default printers restored.',
+    mig_7:'Migration v7→v8: material/type/color name fields added automatically.',
+    mig_8:'Migration v8→v9: spool management added. Existing materials start with 0 spools.',
+    mig_9:'Migration v9→v10: receipt system added.',
+    mig_10:'Migration →v11: receipt archive added.',
+    mig_format:'Format',
+    imp_file_invalid:'Invalid file.',
+    /* impostazioni, salvataggio, dashboard */
+    set_iva_zero:'0% VAT for this regime',
+    set_withholding:'Withholding tax',
+    set_formula_mat:'Material cost',
+    set_formula_tot:'Total cost',
+    set_formula_ship:'Shipping',
+    lang_active:'active',
+    tema_active:'active',
+    tema_n_scuro_1:'Night',
+    tema_n_scuro_2:'Ocean',
+    tema_n_scuro_3:'Purple',
+    tema_n_chiaro_1:'Classic',
+    tema_n_chiaro_2:'Sky',
+    tema_n_chiaro_3:'Forest',
+    tema_s_bg:'Background',
+    tema_s_s1:'Panels',
+    tema_s_s2:'Cards',
+    tema_s_s3:'Input',
+    tema_s_b:'Borders',
+    tema_s_t:'Primary',
+    tema_s_t2:'Secondary',
+    tema_s_t3:'Hint',
+    tema_s_a:'Accent',
+    tema_s_ok:'Success',
+    tema_s_warn:'Warning',
+    tema_s_err:'Error',
+    set_data_format:'data format',
+    about_free:'Free software',
+    dash_unknown:'Unknown',
+    sess_save_err:'Save error',
+    sess_perm_denied:'Write permission denied. The file cannot be used for automatic saving.',
+    sess_found:'File found with data saved on: {d}\n\nDo you want to load the data from this file?\n\n• OK     → Load the data (current data will be replaced)\n• Cancel → Only link the file (current data stays, the file will be updated at the next save)',
+    sess_unsaved:'Data not saved to a file. Export a backup before closing?',
+    sess_closed_fsa:'Session file updated automatically.',
+    sess_closed_dl:'File downloaded to the Downloads folder.',
+    /* PDF, ricevute e liste stampabili */
+    ml_title:'Material List',
+    ml_count:'materials',
+    ml_filters:'Filters',
+    ml_mats:'Materials',
+    ml_stock_tot:'Total stock',
+    ml_value_inv:'Inv. value',
+    ml_low:'Low stock',
+    ml_out:'Out of stock',
+    ml_h_mat:'Material',
+    ml_h_status:'Status',
+    ml_h_value:'Value',
+    ml_h_spools:'Spools',
+    ml_h_price:'Price/kg',
+    ml_st_out:'Out',
+    ml_st_low:'Low',
+    rl_title:'Receipt List',
+    rl_count:'receipts',
+    rl_amount:'Amount',
+    rl_status:'Status',
+    rl_issued:'Issued',
+    rl_draft:'Draft',
+    rcpt_void_reason:'Reason for voiding',
+    rcpt_archived:'archived',
+    pdf_err_open:'Cannot open the document. Check the browser popup permissions.',
+    pdf_err_gen:'Error generating the PDF',
+    /* esempi nei campi vuoti */
+    ph_code:'e.g. PLW-175',
+    ph_brand:'e.g. Bambu Lab',
+    ph_model:'e.g. P1S',
+    ph_company:'Smith Ltd (optional)',
+    ph_spool:'e.g. Printer 1, Spare...',
+    ph_lot:'e.g. BL-2025-001',
+    ph_print:'e.g. Smartphone stand',
+    ph_qmodel:'E.g. Gear 1',
+    ph_service:'Description of the service...',
   }
 };
 
@@ -1375,14 +1697,14 @@ const makeSnapshot=(q,mats,printers,c_kwh)=>{
   if(!Object.keys(printer_params).length&&q.printer_id){const pr=printers.find(p=>p.id===q.printer_id);if(pr)printer_params[q.printer_id]={e_kwh:pr.e_kwh,a_h:pr.a_h};}
   return{mat_prices,printer_params,c_kwh};
 };
-const detectChanges=(q,mats,printers,c_kwh,valuta='€')=>{
+const detectChanges=(q,mats,printers,c_kwh,valuta='€',t=mkT('it'),colorLang='it')=>{
   const sn=q.snapshot;if(!sn)return[];const changes=[];const sm=new Set();const sp=new Set();
   const mList=q.modelli||[{printer_id:q.printer_id,materials:q.materials||[]}];
   mList.forEach(m=>{
-    (m.materials||[]).forEach(({mat_id})=>{if(sm.has(mat_id))return;sm.add(mat_id);const mat=mats.find(x=>x.id===mat_id);if(!mat){changes.push(`Materiale eliminato (ID:${mat_id})`);return;}if(sn.mat_prices?.[mat_id]!==undefined&&Math.abs(mat.prezzo-sn.mat_prices[mat_id])>0.001)changes.push(`${mat.nome}: ${fmtE(sn.mat_prices[mat_id],valuta)}/kg → ${fmtE(mat.prezzo,valuta)}/kg`);});
-    if(m.printer_id&&!sp.has(m.printer_id)){sp.add(m.printer_id);const pr=printers.find(p=>p.id===m.printer_id);if(!pr){changes.push('Stampante eliminata');return;}const s=sn.printer_params?.[m.printer_id];if(s){if(Math.abs((pr.e_kwh||0)-s.e_kwh)>0.0001)changes.push(`${prNome(pr)}: consumo ${s.e_kwh}kW→${pr.e_kwh}kW`);if(Math.abs((pr.a_h||0)-s.a_h)>0.0001)changes.push(`${prNome(pr)}: ammort. ${fmtE(s.a_h,valuta)}/h→${fmtE(pr.a_h,valuta)}/h`);}}
+    (m.materials||[]).forEach(({mat_id})=>{if(sm.has(mat_id))return;sm.add(mat_id);const mat=mats.find(x=>x.id===mat_id);if(!mat){changes.push(tf(t,'chg_mat_deleted',{id:mat_id}));return;}if(sn.mat_prices?.[mat_id]!==undefined&&Math.abs(mat.prezzo-sn.mat_prices[mat_id])>0.001)changes.push(`${matNomeL(mat,colorLang)}: ${fmtE(sn.mat_prices[mat_id],valuta)}/kg → ${fmtE(mat.prezzo,valuta)}/kg`);});
+    if(m.printer_id&&!sp.has(m.printer_id)){sp.add(m.printer_id);const pr=printers.find(p=>p.id===m.printer_id);if(!pr){changes.push(t('chg_printer_deleted'));return;}const s=sn.printer_params?.[m.printer_id];if(s){if(Math.abs((pr.e_kwh||0)-s.e_kwh)>0.0001)changes.push(`${prNome(pr)}: ${t('chg_consumption')} ${s.e_kwh}kW→${pr.e_kwh}kW`);if(Math.abs((pr.a_h||0)-s.a_h)>0.0001)changes.push(`${prNome(pr)}: ${t('chg_amort')} ${fmtE(s.a_h,valuta)}/h→${fmtE(pr.a_h,valuta)}/h`);}}
   });
-  if(sn.c_kwh!==undefined&&Math.abs(c_kwh-sn.c_kwh)>0.0001)changes.push(`Energia: ${valuta}${sn.c_kwh}/kWh→${valuta}${c_kwh}/kWh`);
+  if(sn.c_kwh!==undefined&&Math.abs(c_kwh-sn.c_kwh)>0.0001)changes.push(`${t('chg_energy')}: ${valuta}${sn.c_kwh}/kWh→${valuta}${c_kwh}/kWh`);
   return changes;
 };
 
@@ -1411,7 +1733,7 @@ const openPdf = html => {
     /* Ultimo fallback: metodo classico */
     const w = window.open('', '_blank');
     if(w){ w.document.write(html); w.document.close(); }
-    else alert("Impossibile aprire il documento. Controlla i permessi popup del browser.");
+    else alert(mkT(LS.get('lang','it'))('pdf_err_open'));
   }
 };
 
@@ -1433,7 +1755,7 @@ const buildCriticiHtml = (alerts, settings, lang='it', groupBy='tipo') => {
     const rows = mats.map(m => {
       const st = m.stock <= 0 ? t('crit_st_esaurito') : t('crit_st_basso');
       const stClr = m.stock <= 0 ? '#ef4444' : '#f59e0b';
-      const nmDisplay = [m.materiale||m.tipo, m.tipo_mat, m.nome_colore].filter(Boolean).join(' ');
+      const nmDisplay = [m.materiale||m.tipo, m.tipo_mat, translateColor(m.nome_colore, linguaColori(settings, lang))].filter(Boolean).join(' ');
       const val = ((m.stock/1000)*m.prezzo).toFixed(2);
       const isReordered = !!m.riordinato;
       /* bobine disponibili (non esaurite) */
@@ -1520,7 +1842,7 @@ const buildPdfHtml = (q, mats, printers, settings, isRicevuta = false, lang='it'
       ? {imponibile:+q.imponibile, ivaAmt:+q.iva_amt||0, ritenuta_amt:+q.ritenuta_amt||0, totale:+q.prezzo||0}
       : calcSale(costs.total, q.markup, q.markup_extra, q.iva ?? settings.iva, q.ritenuta && regime === 'occasionale');
     const cliente = calcRigheCliente(q, validModelli, mats, printers, settings.c_kwh);
-    const langMat = settings.colori_en && lang === 'it' ? 'en' : lang;
+    const langMat = linguaColori(settings, lang);
     const totLbl = lang === 'en' ? 'Total' : 'Totale';
     const notaR = regime === 'forfettario' ? (q.nota_forfettario ?? settings.nota_forfettario) : regime === 'occasionale' ? (q.nota_occasionale ?? settings.nota_occasionale) : '';
     const tipoDoc = isRicevuta ? t('pdf_receipt') : t('pdf_quote');
@@ -1570,7 +1892,7 @@ const buildPdfHtml = (q, mats, printers, settings, isRicevuta = false, lang='it'
           const mk = +mat.markup || 0;
           const costo = (p / 1000) * peso_g * (1 + mk / 100) * (1 + (+mat.fallimento_pct || 0) / 100);
           modTotaleInt += costo;
-          dettagliHtml += `<tr><td>${t('pdf_row_mat')}</td><td style="color:#555">${mat.nome}${mat.codice ? ` [${mat.codice}]` : ''} · ${peso_g}g${mk > 0 ? ` (+${mk}% mk)` : ''}</td><td>€ ${costo.toFixed(2)}</td></tr>`;
+          dettagliHtml += `<tr><td>${t('pdf_row_mat')}</td><td style="color:#555">${matNomeL(mat, langMat)}${mat.codice ? ` [${mat.codice}]` : ''} · ${peso_g}g${mk > 0 ? ` (+${mk}% mk)` : ''}</td><td>€ ${costo.toFixed(2)}</td></tr>`;
         });
         
         const enCost = t_h * (pr?.e_kwh || 0) * (+settings.c_kwh || 0);
@@ -1661,7 +1983,7 @@ const buildRicevutaHtml=(q,rcv,settings,lang='it',isSintetica=false,isBozza=fals
       if(validModelli.length>1){dettagliHtml+=`<tr style="background:#fff8e7"><td colspan="2" style="font-weight:600;font-size:11px;color:#92400e;padding:4px 6px 6px;">${totLbl} ${nomeSafe}</td><td style="text-align:right;font-weight:700;color:#92400e;padding:4px 6px 6px;">${fmtE2(modTot)}</td></tr>`;}
     }else{
       let modTotInt=0;
-      (mod.materials||[]).forEach(({mat_id,peso_g,prezzo_snapshot})=>{const mat=mats.find(m=>m.id===mat_id);if(!mat)return;const p=prezzo_snapshot??mat.prezzo;const mk=+mat.markup||0;const c=(p/1000)*peso_g*(1+mk/100)*(1+(+mat.fallimento_pct||0)/100);modTotInt+=c;dettagliHtml+=`<tr><td>${t('pdf_row_mat')}</td><td style="color:#666;font-size:11px">${mat.nome}${mat.codice?` [${mat.codice}]`:''} · ${peso_g}g${mk>0?` (+${mk}% mk)`:''}</td><td style="text-align:right">${fmtE2(c)}</td></tr>`;});
+      (mod.materials||[]).forEach(({mat_id,peso_g,prezzo_snapshot})=>{const mat=mats.find(m=>m.id===mat_id);if(!mat)return;const p=prezzo_snapshot??mat.prezzo;const mk=+mat.markup||0;const c=(p/1000)*peso_g*(1+mk/100)*(1+(+mat.fallimento_pct||0)/100);modTotInt+=c;dettagliHtml+=`<tr><td>${t('pdf_row_mat')}</td><td style="color:#666;font-size:11px">${matNomeL(mat,linguaColori(settings,lang))}${mat.codice?` [${mat.codice}]`:''} · ${peso_g}g${mk>0?` (+${mk}% mk)`:''}</td><td style="text-align:right">${fmtE2(c)}</td></tr>`;});
       const enCost=t_h*(pr?.e_kwh||0)*(+settings.c_kwh||0);modTotInt+=enCost;
       dettagliHtml+=`<tr><td>${t('pdf_row_energy')}</td><td style="color:#666;font-size:11px">${t_h.toFixed(2)}h × ${pr?.e_kwh||0}kW × ${fmtE2(settings.c_kwh)}/kWh</td><td style="text-align:right">${fmtE2(enCost)}</td></tr>`;
       const amCost=t_h*(pr?.a_h||0);modTotInt+=amCost;
@@ -1736,7 +2058,7 @@ ${isBozza?`<div class="draft-banner">📋 ${t('rcpt_draft_label')}</div>`:''}
   <tr class="total"><td>${t('rcpt_net')}</td><td>${fmtE2(netto)}</td></tr>
 </table>
 ${notaLegale?`<div class="nota">${notaLegale.replace(/\n/g,'<br>')}</div>`:''}
-${isAnnullata&&rcv.motivazione_annullamento?`<div style="margin-top:14px;background:#fff0f0;border:1px solid #ffcccc;border-radius:5px;padding:8px 12px;font-size:11px;color:#880000"><strong>Motivazione annullamento:</strong> ${rcv.motivazione_annullamento}</div>`:''}
+${isAnnullata&&rcv.motivazione_annullamento?`<div style="margin-top:14px;background:#fff0f0;border:1px solid #ffcccc;border-radius:5px;padding:8px 12px;font-size:11px;color:#880000"><strong>${t('rcpt_void_reason')}:</strong> ${rcv.motivazione_annullamento}</div>`:''}
 <div class="sign-row">
   <div class="sign-block">
     <div style="font-size:11px;color:#555">${t('rcpt_sign')}</div>
@@ -1763,7 +2085,7 @@ const buildRicevutaListaHtml=(allQuotes,year,settings,lang='it')=>{
   const az=settings||{};
   const rows=allRcpts.map(({q,rcv})=>{
     const cliName=q.cliente||'—';
-    const stato=rcv.annullata?'ANNULLATA':rcv.emessa?'Emessa':'Bozza';
+    const stato=rcv.annullata?t('rcpt_cancelled'):rcv.emessa?t('rl_issued'):t('rl_draft');
     const colore=rcv.annullata?'#cc0000':rcv.emessa?'#1a7a1a':'#888';
     return`<tr>
       <td>${rcv.numero||'—'}</td>
@@ -1774,12 +2096,12 @@ const buildRicevutaListaHtml=(allQuotes,year,settings,lang='it')=>{
       <td style="color:${colore};font-weight:600">${stato}</td>
     </tr>`;
   }).join('');
-  return`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Lista Ricevute ${year}</title>
+  return`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${t('rl_title')} ${year}</title>
 <style>body{font-family:Arial,sans-serif;font-size:12px;padding:20px;}h1{font-size:16px;}table{width:100%;border-collapse:collapse;margin-top:12px;}th{background:#f0f0f0;padding:6px 8px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;}td{padding:5px 8px;border-bottom:1px solid #eee;}@media print{body{padding:10px;}}</style>
 </head><body>
-<h1>Lista Ricevute — ${year}</h1>
-<div style="color:#888;font-size:11px;margin-bottom:8px">${az.ragione_sociale||''} · ${allRcpts.length} ricevute</div>
-<table><thead><tr><th>${t('rcpt_num')}</th><th>${t('rcpt_date')}</th><th>${t('rcpt_ref')}</th><th>${t('rcpt_client_section')}</th><th style="text-align:right">Importo</th><th>Stato</th></tr></thead>
+<h1>${t('rl_title')} — ${year}</h1>
+<div style="color:#888;font-size:11px;margin-bottom:8px">${az.ragione_sociale||''} · ${allRcpts.length} ${t('rl_count')}</div>
+<table><thead><tr><th>${t('rcpt_num')}</th><th>${t('rcpt_date')}</th><th>${t('rcpt_ref')}</th><th>${t('rcpt_client_section')}</th><th style="text-align:right">${t('rl_amount')}</th><th>${t('rl_status')}</th></tr></thead>
 <tbody>${rows||`<tr><td colspan="6" style="text-align:center;color:#aaa;padding:20px">${t('rcpt_list_empty')}</td></tr>`}</tbody></table>
 </body></html>`;};
 
@@ -1792,10 +2114,10 @@ const buildMatsListHtml=(mats,settings,lang='it',filters={})=>{
   const totStock=mats.reduce((s,m)=>s+m.stock,0);
   const totVal=mats.reduce((s,m)=>s+(m.stock/1000)*m.prezzo,0);
   const rows=mats.map(m=>{
-    const st=m.stock<=0?'Esaurito':m.stock<m.soglia?'Basso':'OK';
+    const st=m.stock<=0?t('ml_st_out'):m.stock<m.soglia?t('ml_st_low'):'OK';
     const stClr=m.stock<=0?'#ef4444':m.stock<m.soglia?'#f59e0b':'#22c55e';
     const val=((m.stock/1000)*m.prezzo).toFixed(2);
-    const nm=[m.materiale||m.tipo,m.tipo_mat,m.nome_colore].filter(Boolean).join(' ');
+    const nm=[m.materiale||m.tipo,m.tipo_mat,translateColor(m.nome_colore,linguaColori(settings,lang))].filter(Boolean).join(' ');
     const nSpool=(m.spools||[]).length;
     const nAperte=(m.spools||[]).filter(s=>s.stato==='aperta').length;
     const nChiuse=(m.spools||[]).filter(s=>s.stato==='chiusa').length;
@@ -1820,7 +2142,7 @@ const buildMatsListHtml=(mats,settings,lang='it',filters={})=>{
     </tr>`;
   }).join('');
   return`<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8">
-  <title>Lista Materiali — ${date}</title>
+  <title>${t('ml_title')} — ${date}</title>
   <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111;padding:32px;max-width:820px;margin:0 auto;font-size:13px}
   .hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:12px;border-bottom:3px solid #f59e0b}
   h1{font-size:20px;font-weight:300;color:#f59e0b}.co{font-size:13px;font-weight:700;color:#333}
@@ -1830,19 +2152,19 @@ const buildMatsListHtml=(mats,settings,lang='it',filters={})=>{
   .sum-item{text-align:center}.sum-val{font-weight:700;color:#f59e0b;font-size:15px}.sum-lbl{font-size:10px;color:#888;margin-top:2px}
   @media print{body{padding:16px}}</style></head><body>
   <div class="hdr">
-    <div>${settings.logo?`<img src="${settings.logo}" style="max-height:50px;max-width:150px;display:block;margin-bottom:6px" alt="">`:''}<h1>📦 Lista Materiali</h1><div style="color:#999;font-size:11px;margin-top:3px">${date} · ${mats.length} materiali · Filtri: ${filterDesc}</div></div>
+    <div>${settings.logo?`<img src="${settings.logo}" style="max-height:50px;max-width:150px;display:block;margin-bottom:6px" alt="">`:''}<h1>📦 ${t('ml_title')}</h1><div style="color:#999;font-size:11px;margin-top:3px">${date} · ${mats.length} ${t('ml_count')} · ${t('ml_filters')}: ${filterDesc}</div></div>
     <div class="co">${rs}</div>
   </div>
   <div class="summary">
-    <div class="sum-item"><div class="sum-val">${mats.length}</div><div class="sum-lbl">Materiali</div></div>
-    <div class="sum-item"><div class="sum-val">${(totStock/1000).toFixed(2)} kg</div><div class="sum-lbl">Stock totale</div></div>
-    <div class="sum-item"><div class="sum-val">${valuta} ${totVal.toFixed(2)}</div><div class="sum-lbl">Valore inv.</div></div>
-    <div class="sum-item"><div class="sum-val">${mats.filter(m=>m.stock>0&&m.stock<m.soglia).length}</div><div class="sum-lbl">Stock basso</div></div>
-    <div class="sum-item"><div class="sum-val">${mats.filter(m=>m.stock<=0).length}</div><div class="sum-lbl">Esauriti</div></div>
+    <div class="sum-item"><div class="sum-val">${mats.length}</div><div class="sum-lbl">${t('ml_mats')}</div></div>
+    <div class="sum-item"><div class="sum-val">${(totStock/1000).toFixed(2)} kg</div><div class="sum-lbl">${t('ml_stock_tot')}</div></div>
+    <div class="sum-item"><div class="sum-val">${valuta} ${totVal.toFixed(2)}</div><div class="sum-lbl">${t('ml_value_inv')}</div></div>
+    <div class="sum-item"><div class="sum-val">${mats.filter(m=>m.stock>0&&m.stock<m.soglia).length}</div><div class="sum-lbl">${t('ml_low')}</div></div>
+    <div class="sum-item"><div class="sum-val">${mats.filter(m=>m.stock<=0).length}</div><div class="sum-lbl">${t('ml_out')}</div></div>
   </div>
   <table>
     <thead><tr>
-      <th>Materiale</th><th style="text-align:center">Stock</th><th style="text-align:center">Stato</th><th style="text-align:center">Valore</th><th style="text-align:center">Bobine</th><th style="text-align:right">Prezzo/kg</th>
+      <th>${t('ml_h_mat')}</th><th style="text-align:center">Stock</th><th style="text-align:center">${t('ml_h_status')}</th><th style="text-align:center">${t('ml_h_value')}</th><th style="text-align:center">${t('ml_h_spools')}</th><th style="text-align:right">${t('ml_h_price')}</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>
@@ -1869,8 +2191,8 @@ const dlCsv=(mats,fn)=>{
   const b=new Blob([rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=fn;a.click();URL.revokeObjectURL(u);
 };
-/* field label map for CSV diff report */
-const CSV_FIELD_LABELS={nome:'Nome',materiale:'Materiale',tipo_mat:'Tipo Mat.',nome_colore:'Nome Colore',codice:'Codice',marca:'Produttore',colore:'Colore',diam:'Formato',prezzo:'Prezzo/kg',markup:'Markup %',fallimento_pct:'Fallimento %',stock:'Stock (g)',soglia:'Soglia min (g)',note:'Note'};
+/* parti del nome, per mostrarlo nella lingua dei colori (matNomeL) */
+const partiNome=m=>({nome:m.nome,materiale:m.materiale,tipo_mat:m.tipo_mat,nome_colore:m.nome_colore});
 
 /* ── Spool CSV columns ── */
 const SPOOL_CSV_COLS=['materiale_id','materiale_nome','id_bobina','etichetta','peso_nominale','residuo','stato','tipo_contenitore','materiale_bobina','riutilizzabile','prezzo_acq_eur','prezzo_kg','data_acquisto','lotto','note'];
@@ -1908,10 +2230,10 @@ const dlCsvDual=(mats,dateStr)=>{
 };
 
 /* Parse CSV bobine e abbinamento ai materiali */
-const parseCsvSpools=(text,mats=[])=>{
+const parseCsvSpools=(text,mats=[],t=mkT('it'))=>{
   if(!text||!text.trim())return{spoolsMap:{},errors:[],ok:false};
   const lines=text.trim().split(/\r?\n/);
-  if(lines.length<2)return{spoolsMap:{},errors:['File bobine senza dati.'],ok:false};
+  if(lines.length<2)return{spoolsMap:{},errors:[t('csv_e_spools_empty')],ok:false};
   const parseRow=line=>{const cells=[];let cur='',inQ=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}else if(ch===','&&!inQ){cells.push(cur);cur='';}else cur+=ch;}cells.push(cur);return cells;};
   const hdr=parseRow(lines[0]).map(h=>h.trim().toLowerCase());
   const get=(cells,k)=>{const i=hdr.indexOf(k);return i>=0?(cells[i]?.trim()??''):'';};
@@ -1922,7 +2244,7 @@ const parseCsvSpools=(text,mats=[])=>{
     const cells=parseRow(lines[i]);
     const matId=get(cells,'materiale_id');
     const mat=mats.find(m=>m.id===matId);
-    if(!mat){errors.push(`Riga ${i+1}: materiale_id "${matId}" non trovato — bobina saltata.`);continue;}
+    if(!mat){errors.push(tf(t,'csv_e_spool_row',{r:i+1,id:matId}));continue;}
     const sp={
       id:get(cells,'id_bobina')||('sp'+Math.random().toString(36).slice(2,9)),
       etichetta:get(cells,'etichetta'),
@@ -1945,10 +2267,10 @@ const parseCsvSpools=(text,mats=[])=>{
 };
 const NUM_FIELDS=new Set(['prezzo','markup','stock','soglia']);
 
-const parseCsvMats=(text,existingMats=[])=>{
-  if(!text||!text.trim())return{mats:[],diff:{created:[],updated:[],unchanged:[],removed:[]},errors:['File CSV vuoto.'],ok:false};
+const parseCsvMats=(text,existingMats=[],t=mkT('it'))=>{
+  if(!text||!text.trim())return{mats:[],diff:{created:[],updated:[],unchanged:[],removed:[]},errors:[t('csv_e_empty')],ok:false};
   const lines=text.trim().split(/\r?\n/);
-  if(lines.length<2)return{mats:[],diff:{created:[],updated:[],unchanged:[],removed:[]},errors:['File CSV senza dati (solo intestazione o vuoto).'],ok:false};
+  if(lines.length<2)return{mats:[],diff:{created:[],updated:[],unchanged:[],removed:[]},errors:[t('csv_e_nodata')],ok:false};
 
   /* RFC 4180 row parser */
   const parseRow=line=>{
@@ -1973,8 +2295,8 @@ const parseCsvMats=(text,existingMats=[])=>{
     if(!lines[i].trim())continue;
     const cells=parseRow(lines[i]);
     const nome=get(cells,'nome');
-    if(!nome){errors.push(`Riga ${i+1}: campo "nome" mancante — riga saltata.`);continue;}
-    if(csvNames.has(nome)){errors.push(`Riga ${i+1}: "${nome}" duplicato nel CSV — seconda occorrenza saltata.`);continue;}
+    if(!nome){errors.push(tf(t,'csv_e_name',{r:i+1}));continue;}
+    if(csvNames.has(nome)){errors.push(tf(t,'csv_e_dup',{r:i+1,n:nome}));continue;}
     csvNames.add(nome);
 
     const existing=existingMats.find(m=>m.nome===nome);
@@ -2004,22 +2326,22 @@ const parseCsvMats=(text,existingMats=[])=>{
     result.push(parsed);
 
     if(!existing){
-      diff.created.push({nome:parsed.nome,tipo:parsed.materiale,marca:parsed.marca,stock:parsed.stock,prezzo:parsed.prezzo});
+      diff.created.push({...partiNome(parsed),tipo:parsed.materiale,marca:parsed.marca,stock:parsed.stock,prezzo:parsed.prezzo});
     } else {
       const changes=[];
       CSV_COLS.filter(k=>k!=='nome').forEach(k=>{
         const from=NUM_FIELDS.has(k)?+existing[k]:String(existing[k]??'');
         const to=NUM_FIELDS.has(k)?parsed[k]:String(parsed[k]??'');
-        if(from!==to)changes.push({field:k,label:CSV_FIELD_LABELS[k]||k,from,to});
+        if(from!==to)changes.push({field:k,from,to});
       });
-      if(changes.length>0)diff.updated.push({nome:parsed.nome,changes});
-      else diff.unchanged.push({nome:parsed.nome});
+      if(changes.length>0)diff.updated.push({...partiNome(parsed),changes});
+      else diff.unchanged.push(partiNome(parsed));
     }
   }
 
   /* detect removed: existing mats not present in CSV */
   existingMats.forEach(m=>{
-    if(!csvNames.has(m.nome))diff.removed.push({nome:m.nome,tipo:m.tipo,marca:m.marca,stock:m.stock});
+    if(!csvNames.has(m.nome))diff.removed.push({...partiNome(m),tipo:m.tipo,marca:m.marca,stock:m.stock});
   });
 
   return{mats:result,diff,errors,ok:result.length>0};
@@ -2082,12 +2404,12 @@ const normalizeTipiMat=arr=>{
   return r;
 };
 
-const migrateBackup=raw=>{
+const migrateBackup=(raw,t=mkT('it'))=>{
   const ver=raw._version?String(raw._version):'1';
   const notes=[];
   let{mats=[],prints=[],quotes=[],printers=[],settings={},usedNums=[],clients=[]}=raw;
   mats=mats.map(migrateMat).map(m=>({...m,tipo_mat:TIPO_MAT_REMAP[m.tipo_mat]||m.tipo_mat})).map(syncPrezzoMedio);prints=prints.map(migratePrint);quotes=quotes.map(migrateQuote);printers=printers.map(migratePrinter);
-  if(!printers.length){printers=DP;notes.push('Stampanti default ripristinate.');}
+  if(!printers.length){printers=DP;notes.push(t('mig_printers'));}
   const nu=[...new Set([...usedNums,...quotes.map(q=>q.numero).filter(Boolean)])];
   const rawCorr=(settings.corrieri||DS.corrieri).map(c=>({servizio:'',...c}));
   /* Migra nomi_colore (string[]) → nomi_colore_map ({it,en}[]) e aggiunge nuovi colori base */
@@ -2115,15 +2437,15 @@ const migrateBackup=raw=>{
     corrieri:rawCorr,
     metodi_pagamento:settings.metodi_pagamento||DS.metodi_pagamento
   };
-  if(ver==='7')notes.push('Migrazione v7→v8: campi materiale/tipo_mat/nome_colore aggiunti automaticamente.');
-  if(ver==='8')notes.push('Migrazione v8→v9: gestione bobine (spools) aggiunta. I materiali esistenti partono con 0 bobine.');
-  if(ver==='9'){quotes=quotes.map(q=>q.ricevuta===undefined?{...q,ricevuta:null}:q);notes.push('Migrazione v9→v10: sistema ricevute aggiunto.');}
-  if(ver==='9'||ver==='10'){quotes=quotes.map(q=>q.ricevute_archivio===undefined?{...q,ricevute_archivio:[]}:q);notes.push('Migrazione →v11: archivio storico ricevute aggiunto.');}
+  if(ver==='7')notes.push(t('mig_7'));
+  if(ver==='8')notes.push(t('mig_8'));
+  if(ver==='9'){quotes=quotes.map(q=>q.ricevuta===undefined?{...q,ricevuta:null}:q);notes.push(t('mig_9'));}
+  if(ver==='9'||ver==='10'){quotes=quotes.map(q=>q.ricevute_archivio===undefined?{...q,ricevute_archivio:[]}:q);notes.push(t('mig_10'));}
   const rcptNums=raw.rcptNums||{};
-  if(ver!==DATA_VERSION)notes.push(`Formato: v${ver}→v${DATA_VERSION} (${APP_VERSION}).`);
+  if(ver!==DATA_VERSION)notes.push(`${t('mig_format')}: v${ver}→v${DATA_VERSION} (${APP_VERSION}).`);
   return{mats,prints,quotes,printers,settings:ms,usedNums:nu,clients,rcptNums,notes,sourceVersion:ver};
 };
-const migrateMatsOnly=raw=>{if(!Array.isArray(raw))return{mats:[],notes:['File non valido.'],ok:false};return{mats:raw.map(migrateMat),notes:[`${raw.length} materiali importati.`],ok:true};};
+const migrateMatsOnly=(raw,t=mkT('it'))=>{if(!Array.isArray(raw))return{mats:[],notes:[t('imp_file_invalid')],ok:false};return{mats:raw.map(migrateMat),notes:[tf(t,'imp_n_mats',{n:raw.length})+'.'],ok:true};};
 
 /* ══ UI PRIMITIVES ══ */
 const inp={background:C.s3,border:`1px solid ${C.b}`,borderRadius:6,color:C.t,padding:'0.4rem 0.65rem',fontSize:'0.85rem',width:'100%',outline:'none',boxSizing:'border-box',fontFamily:'inherit'};
@@ -2234,7 +2556,7 @@ const MatRow=({row,index,mats,onChange,onRemove,canRemove,showSnap,usaSnap,commi
   const stkClr=remaining===null?C.t3:remaining<0?C.err:remaining<soglia?C.warn:C.ok;
   const stkLbl=remaining===null?'—':remaining<0?`−${fmtG(Math.abs(remaining))}g`:`${fmtG(remaining)}g`;
   const totalDeductions=extCommitted+inFormOthers;
-  const tooltipText=mat?`Reale: ${realStock}g${extCommitted>0?` | Imp.attivi: ${extCommitted}g`:''}${inFormOthers>0?` | Questo form altri: ${inFormOthers}g`:''} → Disp.: ${netAvail}g`:'';
+  const tooltipText=mat?`${t('mr_real')}: ${realStock}g${extCommitted>0?` | ${t('mr_committed')}: ${extCommitted}g`:''}${inFormOthers>0?` | ${t('mr_other')}: ${inFormOthers}g`:''} → ${t('mr_avail')}: ${netAvail}g`:'';
 
   /* Filtro materiali — cerca anche il nome colore nella lingua corrente */
   const filtered=(srch.trim()
@@ -2323,7 +2645,7 @@ const MatRow=({row,index,mats,onChange,onRemove,canRemove,showSnap,usaSnap,commi
           <span style={{color:stkClr,fontSize:'0.68rem',background:`${stkClr}18`,borderRadius:3,padding:'1px 4px',whiteSpace:'nowrap',fontWeight:remaining!==null&&remaining<0?700:400}}>
             {remaining!==null&&remaining<0?'⚠ ':''}{stkLbl}
           </span>
-          {totalDeductions>0&&<span style={{color:C.t3,fontSize:'0.6rem',whiteSpace:'nowrap'}}>imp. {fmtG(totalDeductions)}g</span>}
+          {totalDeductions>0&&<span style={{color:C.t3,fontSize:'0.6rem',whiteSpace:'nowrap'}}>{t('mr_comm_short')} {fmtG(totalDeductions)}g</span>}
         </div>
       )}
       {priceChanged&&!disabled&&<span style={{color:C.warn,fontSize:'0.65rem',flexShrink:0}}>⚠</span>}
@@ -2344,12 +2666,12 @@ const CostBox=({costs,markup,markup_extra,iva,ritenuta_flag,uso_interno})=>{
         ))}
       </div>
       <div style={{borderTop:`1px solid ${C.warnBr}`,paddingTop:5,display:'flex',justifyContent:'center',alignItems:'center',gap:8}}>
-        <span style={{color:C.t3,fontSize:'0.72rem'}}>🏭 Costo totale aziendale:</span>
+        <span style={{color:C.t3,fontSize:'0.72rem'}}>🏭 {t('cb_company_total')}</span>
         <span style={{color:C.warn,fontWeight:700,fontSize:'1rem'}}>{fmtV(costs.total)}</span>
       </div>
     </div>);
   }
-  return(<div style={{background:C.a2,border:`1px solid ${C.a3}`,borderRadius:8,padding:'0.6rem 1rem',margin:'0.6rem 0'}}><div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',textAlign:'center',gap:4,marginBottom:6}}>{[[t('cb_mat'),costs.matCost],[t('cb_energy'),costs.energyCost],[t('cb_amort'),costs.amortCost],[t('cb_labor'),costs.mOp],[t('cb_services'),costs.serviziCost],[t('cb_shipping'),costs.corriereCost]].map(([l,v])=>(<div key={l}><div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',marginBottom:1}}>{l}</div><div style={{color:C.a,fontSize:'0.8rem',fontWeight:500}}>{fmtV(v)}</div></div>))}</div><div style={{borderTop:`1px solid ${C.a3}`,paddingTop:5,display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:4}}><span style={{color:C.t3,fontSize:'0.72rem'}}>{t('cb_prod')} <strong style={{color:C.t}}>{fmtV(costs.total)}</strong></span><div style={{display:'flex',gap:8,alignItems:'center'}}>{sale.ivaAmt>0&&<span style={{color:C.t3,fontSize:'0.72rem'}}>IVA: <strong style={{color:C.t2}}>{fmtV(sale.ivaAmt)}</strong></span>}{sale.ritenuta_amt>0&&<span style={{color:C.err,fontSize:'0.72rem'}}>Rit.: <strong>-{fmtV(sale.ritenuta_amt)}</strong></span>}<span style={{color:C.purple,fontWeight:700,fontSize:'1rem'}}>{t('cb_tot')} {fmtV(sale.totale)}</span></div></div></div>);
+  return(<div style={{background:C.a2,border:`1px solid ${C.a3}`,borderRadius:8,padding:'0.6rem 1rem',margin:'0.6rem 0'}}><div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',textAlign:'center',gap:4,marginBottom:6}}>{[[t('cb_mat'),costs.matCost],[t('cb_energy'),costs.energyCost],[t('cb_amort'),costs.amortCost],[t('cb_labor'),costs.mOp],[t('cb_services'),costs.serviziCost],[t('cb_shipping'),costs.corriereCost]].map(([l,v])=>(<div key={l}><div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',marginBottom:1}}>{l}</div><div style={{color:C.a,fontSize:'0.8rem',fontWeight:500}}>{fmtV(v)}</div></div>))}</div><div style={{borderTop:`1px solid ${C.a3}`,paddingTop:5,display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:4}}><span style={{color:C.t3,fontSize:'0.72rem'}}>{t('cb_prod')} <strong style={{color:C.t}}>{fmtV(costs.total)}</strong></span><div style={{display:'flex',gap:8,alignItems:'center'}}>{sale.ivaAmt>0&&<span style={{color:C.t3,fontSize:'0.72rem'}}>IVA: <strong style={{color:C.t2}}>{fmtV(sale.ivaAmt)}</strong></span>}{sale.ritenuta_amt>0&&<span style={{color:C.err,fontSize:'0.72rem'}}>{t('cb_withholding')} <strong>-{fmtV(sale.ritenuta_amt)}</strong></span>}<span style={{color:C.purple,fontWeight:700,fontSize:'1rem'}}>{t('cb_tot')} {fmtV(sale.totale)}</span></div></div></div>);
 };
 
 /* ══ FORMS ══ */
@@ -2401,19 +2723,19 @@ function MatForm({init,settings,onSave,onClose}){
       <F label={t('mat_full_name')} span2>
         <div style={{background:C.s2,border:`1px solid ${C.b}`,borderRadius:6,padding:'0.4rem 0.65rem',color:C.a,fontWeight:500,fontSize:'0.9rem'}}>{nomePreview}</div>
       </F>
-      <F label={t('mat_code')}><Inp v={f.codice} set={v=>s('codice',v)} ph="es. PLW-175"/></F>
+      <F label={t('mat_code')}><Inp v={f.codice} set={v=>s('codice',v)} ph={t('ph_code')}/></F>
       <F label={t('brand')}>
         <div style={{position:'relative'}}>
           <input value={f.marca} onChange={e=>s('marca',e.target.value)}
             list="produttori-list"
-            placeholder="es. Bambu Lab"
+            placeholder={t('ph_brand')}
             style={{...inp,width:'100%'}}/>
           <datalist id="produttori-list">
             {[...(settings.produttori||BASE_PRODUTTORI)].sort((a,b)=>a.localeCompare(b,'it',{sensitivity:'base'})).map(p=><option key={p} value={p}/>)}
           </datalist>
         </div>
       </F>
-      <F label={t('format')}><Sel v={f.diam} set={v=>s('diam',v)}>{DIAMETRI.map(d=><option key={d}>{d}</option>)}</Sel></F>
+      <F label={t('format')}><Sel v={f.diam} set={v=>s('diam',v)}>{DIAMETRI.map(d=><option key={d} value={d}>{d==='Resina'?t('diam_resin'):d}</option>)}</Sel></F>
       <F label={t('mat_field_visual_color')}><div style={{display:'flex',gap:5}}><input type="color" value={f.colore} onChange={e=>s('colore',e.target.value)} style={{width:34,height:32,borderRadius:4,border:`1px solid ${C.b}`,background:C.s3,cursor:'pointer',padding:2}}/><Inp v={f.colore} set={v=>s('colore',v)} style={{flex:1}}/></div></F>
       <F label={t('spool_manual_price')}>
         <Inp type="number" v={f.prezzo_manuale??f.prezzo} set={v=>{s('prezzo_manuale',v);if(!hasPricedSpools)s('prezzo',v);}} min={0} step={0.5}/>
@@ -2446,7 +2768,7 @@ function MatForm({init,settings,onSave,onClose}){
 function ClientForm({init,onSave,onClose}){
   const {t}=useT();
   const fmtV=useFmt();
-  const [f,setF]=useState(init||{nome:'',cognome:'',azienda:'',email:'',telefono:'',piva:'',cf:'',note:''});const s=(k,v)=>setF(p=>({...p,[k]:v}));return(<div><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem'}}><F label={t('rb_field_name')}><Inp v={f.nome} set={v=>s('nome',v)} ph="Mario"/></F><F label={t('rb_field_surname')}><Inp v={f.cognome} set={v=>s('cognome',v)} ph="Rossi"/></F><F label={t('rb_field_company')} span2><Inp v={f.azienda} set={v=>s('azienda',v)} ph="Rossi Srl (opzionale)"/></F><F label="Email"><Inp v={f.email} set={v=>s('email',v)} ph="email@esempio.it"/></F><F label={t('rb_field_phone')}><Inp v={f.telefono} set={v=>s('telefono',v)} ph="+39 ..."/></F><div style={{gridColumn:'1/-1',borderTop:`1px solid ${C.b}`,paddingTop:8,marginTop:4}}><div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:6}}>{t('rb_fiscal')}</div><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem'}}><F label={t('rb_piva')}><Inp v={f.piva} set={v=>s('piva',v)} ph="IT12345678901"/></F><F label={t('rb_cf')}><Inp v={f.cf} set={v=>s('cf',v)} ph="RSSMRA80A01H501U"/></F></div></div><F label={t('notes')} span2><Ta v={f.note} set={v=>s('note',v)} ph={t('rb_note_ph')} rows={2}/></F></div><div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:'0.75rem'}}><Btn onClick={onClose}>{t('cancel')}</Btn><Btn onClick={()=>(f.nome||f.cognome)&&onSave(f)} variant="pri"><Plus size={13}/>{t('save')}</Btn></div></div>);
+  const [f,setF]=useState(init||{nome:'',cognome:'',azienda:'',email:'',telefono:'',piva:'',cf:'',note:''});const s=(k,v)=>setF(p=>({...p,[k]:v}));return(<div><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem'}}><F label={t('rb_field_name')}><Inp v={f.nome} set={v=>s('nome',v)} ph="Mario"/></F><F label={t('rb_field_surname')}><Inp v={f.cognome} set={v=>s('cognome',v)} ph="Rossi"/></F><F label={t('rb_field_company')} span2><Inp v={f.azienda} set={v=>s('azienda',v)} ph={t('ph_company')}/></F><F label="Email"><Inp v={f.email} set={v=>s('email',v)} ph="email@esempio.it"/></F><F label={t('rb_field_phone')}><Inp v={f.telefono} set={v=>s('telefono',v)} ph="+39 ..."/></F><div style={{gridColumn:'1/-1',borderTop:`1px solid ${C.b}`,paddingTop:8,marginTop:4}}><div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:6}}>{t('rb_fiscal')}</div><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem'}}><F label={t('rb_piva')}><Inp v={f.piva} set={v=>s('piva',v)} ph="IT12345678901"/></F><F label={t('rb_cf')}><Inp v={f.cf} set={v=>s('cf',v)} ph="RSSMRA80A01H501U"/></F></div></div><F label={t('notes')} span2><Ta v={f.note} set={v=>s('note',v)} ph={t('rb_note_ph')} rows={2}/></F></div><div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:'0.75rem'}}><Btn onClick={onClose}>{t('cancel')}</Btn><Btn onClick={()=>(f.nome||f.cognome)&&onSave(f)} variant="pri"><Plus size={13}/>{t('save')}</Btn></div></div>);
 }
 function PrinterForm({init,onSave,onClose}){
   const {t}=useT();
@@ -2463,8 +2785,8 @@ function PrinterForm({init,onSave,onClose}){
   const displayNome=[f.marca,f.modello].filter(Boolean).join(' ');
   return(<div>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem'}}>
-      <F label={t('pr_brand')}><Inp v={f.marca} set={v=>s('marca',v)} ph="es. Bambu Lab"/></F>
-      <F label={t('pr_model')}><Inp v={f.modello} set={v=>s('modello',v)} ph="es. P1S"/></F>
+      <F label={t('pr_brand')}><Inp v={f.marca} set={v=>s('marca',v)} ph={t('ph_brand')}/></F>
+      <F label={t('pr_model')}><Inp v={f.modello} set={v=>s('modello',v)} ph={t('ph_model')}/></F>
       <F label={t('pr_consumption_label')}><Inp type="number" v={f.e_kwh} set={v=>s('e_kwh',v)} min={0} step={0.05}/></F>
       <F label={t('pr_amort_label')}><Inp type="number" v={f.a_h} set={v=>s('a_h',v)} min={0} step={0.01}/></F>
       <F label={t('pr_note_label')} span2><Inp v={f.note} set={v=>s('note',v)} ph="Core XY · AMS · 300mm/s..."/></F>
@@ -2476,10 +2798,10 @@ function PrinterForm({init,onSave,onClose}){
   </div>);
 }
 function StockForm({mat,onSave,onClose}){
-  const {t}=useT();
+  const {t,colorLang}=useT();
   const fmtV=useFmt();
   const [mode,setMode]=useState('set');const [val,setVal]=useState(mat.stock);const ns=mode==='set'?Math.max(0,+val):Math.max(0,mat.stock+(+val));
-  const nomeCompleto=[mat.marca,mat.nome].filter(Boolean).join(' - ');
+  const nomeCompleto=[mat.marca,matNomeL(mat,colorLang)].filter(Boolean).join(' - ');
   return(<div><div style={{color:C.t2,fontSize:'0.875rem',marginBottom:'0.75rem'}}>{t('stk_of')} <strong style={{color:C.t}}>{nomeCompleto}</strong>: <strong style={{color:C.a}}>{fmtG(mat.stock)}g</strong></div><div style={{display:'flex',gap:6,marginBottom:'0.75rem'}}>{[['set',t('stk_set')],['add',t('stk_add')]].map(([m,l])=>(<button key={m} onClick={()=>{setMode(m);setVal(m==='set'?mat.stock:0);}} style={{flex:1,padding:'0.35rem',background:mode===m?C.a2:'transparent',border:`1px solid ${mode===m?C.a:C.b}`,color:mode===m?C.a:C.t2,borderRadius:6,cursor:'pointer',fontSize:'0.82rem',fontFamily:'inherit'}}>{l}</button>))}</div><F label={mode==='set'?t('stk_new'):t('stk_qty')}><Inp type="number" v={val} set={setVal} step={1}/></F>{mode==='add'&&<div style={{color:C.t2,fontSize:'0.82rem',margin:'0.4rem 0'}}>{t('stk_cur')}: <strong style={{color:C.a}}>{ns}g</strong></div>}<div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:'0.75rem'}}><Btn onClick={onClose}>{t('cancel')}</Btn><Btn onClick={()=>onSave(ns)} variant="pri"><RefreshCw size={13}/>{t('stk_upd')}</Btn></div></div>);
 }
 
@@ -2656,7 +2978,7 @@ function SpoolManager({mat,onSave,onClose}){
         </div>
         {sp.etichetta&&<div style={{color:C.t3,fontSize:'0.65rem',marginTop:3}}>
           {sp.tipo_contenitore==='refill'?t('spool_tipo_refill'):sp.tipo_contenitore==='sample'?t('spool_tipo_sample'):t('spool_tipo_full')} · {sp.peso_nominale}g
-          {sp.prezzo_kg>0&&<span style={{marginLeft:6}}>· {fmtV(sp.prezzo_kg)}/kg{sp.prezzo_acq_eur>0?` (${valuta}${sp.prezzo_acq_eur.toFixed(2)} tot.)`:''}</span>}
+          {sp.prezzo_kg>0&&<span style={{marginLeft:6}}>· {fmtV(sp.prezzo_kg)}/kg{sp.prezzo_acq_eur>0?` (${valuta}${sp.prezzo_acq_eur.toFixed(2)} ${t('inv_c_total')})`:''}</span>}
         </div>}
       </div>
     );
@@ -2754,7 +3076,7 @@ function SpoolManager({mat,onSave,onClose}){
           <div style={{color:C.t,fontWeight:600,fontSize:'0.85rem',marginBottom:'0.75rem'}}>{isNew?t('spool_new'):t('spool_detail')}</div>
 
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem',marginBottom:'0.5rem'}}>
-            <F label={t('spool_label')} span2><Inp v={det.etichetta||''} set={v=>setDet(d=>({...d,etichetta:v}))} ph="es. Printer 1, Scorta..."/></F>
+            <F label={t('spool_label')} span2><Inp v={det.etichetta||''} set={v=>setDet(d=>({...d,etichetta:v}))} ph={t('ph_spool')}/></F>
 
             <F label={t('spool_tipo')}>
               <Sel v={det.tipo_contenitore} set={v=>setDet(d=>({...d,tipo_contenitore:v,...(v==='refill'?{riutilizzabile:false,materiale_bobina:'nessuno'}:{})}))}>
@@ -2817,7 +3139,7 @@ function SpoolManager({mat,onSave,onClose}){
             </F>
             <F label={t('spool_data')}><Inp type="date" v={det.data_acquisto||''} set={v=>setDet(d=>({...d,data_acquisto:v}))}/></F>
 
-            <F label={t('spool_lotto')}><Inp v={det.lotto||''} set={v=>setDet(d=>({...d,lotto:v}))} ph="es. BL-2025-001"/></F>
+            <F label={t('spool_lotto')}><Inp v={det.lotto||''} set={v=>setDet(d=>({...d,lotto:v}))} ph={t('ph_lot')}/></F>
             <F label={t('notes')}><Inp v={det.note||''} set={v=>setDet(d=>({...d,note:v}))}/></F>
 
             <div style={{gridColumn:'1/-1'}}>
@@ -2919,17 +3241,17 @@ function SpoolManager({mat,onSave,onClose}){
       {/* Banner: disattiva riordinato? */}
       {askRiord&&(
         <div style={{background:C.okBg,border:`1px solid ${C.okBr}`,borderRadius:8,padding:'0.65rem 0.875rem',marginTop:'0.75rem',display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-          <span style={{color:C.ok,fontSize:'0.82rem',flex:1}}>✓ Bobina aggiunta. Disattivo <strong>Riordinato</strong>?</span>
+          <span style={{color:C.ok,fontSize:'0.82rem',flex:1}}>✓ {t('riord_ask1')} <strong>{t('riord_word')}</strong>?</span>
           <div style={{display:'flex',gap:6}}>
             <button onClick={()=>{setClearRiord(true);setAskRiord(false);}}
-              style={{background:C.ok,color:'#000',border:'none',borderRadius:5,padding:'3px 12px',cursor:'pointer',fontSize:'0.78rem',fontWeight:600,fontFamily:'inherit'}}>Sì</button>
+              style={{background:C.ok,color:'#000',border:'none',borderRadius:5,padding:'3px 12px',cursor:'pointer',fontSize:'0.78rem',fontWeight:600,fontFamily:'inherit'}}>{t('yes')}</button>
             <button onClick={()=>{setClearRiord(false);setAskRiord(false);}}
-              style={{background:'none',color:C.t2,border:`1px solid ${C.b}`,borderRadius:5,padding:'3px 10px',cursor:'pointer',fontSize:'0.78rem',fontFamily:'inherit'}}>No</button>
+              style={{background:'none',color:C.t2,border:`1px solid ${C.b}`,borderRadius:5,padding:'3px 10px',cursor:'pointer',fontSize:'0.78rem',fontFamily:'inherit'}}>{t('no')}</button>
           </div>
         </div>
       )}
       {clearRiord&&(
-        <div style={{color:C.ok,fontSize:'0.75rem',marginTop:4}}>✓ Riordinato verrà disattivato al salvataggio.</div>
+        <div style={{color:C.ok,fontSize:'0.75rem',marginTop:4}}>✓ {t('riord_done')}</div>
       )}
 
       {/* Footer salva tutto */}
@@ -3058,7 +3380,7 @@ function PrintForm({mats,printers,settings,quotes,prints,init,isEdit,onSave,onCl
       )}
       
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem'}}>
-        <F label={t('print_ref_label')} span2><Inp v={f.nome} set={v=>s('nome',v)} ph="es. Supporto smartphone" disabled={anagraficaLocked}/></F>
+        <F label={t('print_ref_label')} span2><Inp v={f.nome} set={v=>s('nome',v)} ph={t('ph_print')} disabled={anagraficaLocked}/></F>
         <F label={t('date_label')}><input type="date" value={f.data} onChange={e=>s('data',e.target.value)} disabled={anagraficaLocked} style={{...inp, opacity: anagraficaLocked ? 0.7 : 1, cursor: anagraficaLocked ? 'not-allowed' : 'text'}}/></F>
         <F label={t('print_client')}><Inp v={f.cliente} set={v=>s('cliente',v)} ph={t('q_customer_ph')} disabled={anagraficaLocked}/></F>
         <F label={t('print_printer')} span2>
@@ -3311,8 +3633,8 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
 
   const [scegliCosti,setScegliCosti]=useState(null); // {registrati, attuali} quando tariffe o prezzi sono cambiati
   const handleSave=(scelta)=>{
-    if(!f.cliente){setNumErr('Inserisci il cliente');return;}
-    if(!isEdit&&isQNUsed(f.numero,quotes,usedNums)){setNumErr(`Numero "${f.numero}" già usato`);return;}
+    if(!f.cliente){setNumErr(t('q_err_client'));return;}
+    if(!isEdit&&isQNUsed(f.numero,quotes,usedNums)){setNumErr(tf(t,'q_err_num_used',{n:f.numero}));return;}
     setNumErr('');
     /* preventivo esistente: se tariffe o prezzi sono cambiati da quando è stato calcolato, chiedi prima di ricalcolare */
     if(isEdit&&!scelta){
@@ -3387,7 +3709,7 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
       </label>
     </div>
 
-    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem'}}><F label={t('q_num')}><Inp v={f.numero} set={v=>{ss('numero',v);setNumErr('');}} />{numErr&&<div style={{color:C.err,fontSize:'0.72rem',marginTop:2}}>{numErr}</div>}</F><F label="Data"><input type="date" value={f.data} onChange={e=>ss('data',e.target.value)} style={inp}/></F></div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem'}}><F label={t('q_num')}><Inp v={f.numero} set={v=>{ss('numero',v);setNumErr('');}} />{numErr&&<div style={{color:C.err,fontSize:'0.72rem',marginTop:2}}>{numErr}</div>}</F><F label={t('q_date')}><input type="date" value={f.data} onChange={e=>ss('data',e.target.value)} style={inp}/></F></div>
     <div style={{marginBottom:'0.5rem'}}><F label={t('q_nome_progetto')}><Inp v={f.nome_progetto||''} set={v=>ss('nome_progetto',v)} ph={t('q_nome_progetto_ph')}/></F></div>
     {clients.length>0&&!f.uso_interno&&<div style={{marginBottom:'0.5rem'}}><div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em',marginBottom:3}}>{t('q_from_rb')}</div><Sel v={f.client_id||''} set={v=>v&&selCl(v)}><option value="">{t('q_pick_rb')}</option>{clients.map(c=><option key={c.id} value={c.id}>{[c.nome,c.cognome].filter(Boolean).join(' ')}{c.azienda?` (${c.azienda})`:''}</option>)}</Sel></div>}
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem', marginBottom: '1rem'}}>
@@ -3434,7 +3756,7 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
         {/* Colonna sinistra: Nome Modello (largo) + Stampante indentata sotto */}
         <div style={{flex:1}}>
           <F label={t('q_model_name')}>
-            <Inp v={mod.nome_modello} set={v=>chgMod(mIdx,'nome_modello',v)} ph="Es. Ingranaggio 1" disabled={nameLocked}/>
+            <Inp v={mod.nome_modello} set={v=>chgMod(mIdx,'nome_modello',v)} ph={t('ph_qmodel')} disabled={nameLocked}/>
           </F>
           <div style={{paddingLeft:'0.75rem',marginTop:'0.35rem'}}>
             <F label={<span style={{fontSize:'0.65rem',color:C.t3}}>{t('print_printer')}</span>}>
@@ -3530,7 +3852,7 @@ function QuoteForm({mats,printers,settings,quotes,clients,usedNums,prints,init,i
     {!f.uso_interno&&<div style={{background:C.purpleBg,border:`1px solid ${C.purpleBr}`,borderRadius:8,padding:'0.7rem 1rem',display:'flex',justifyContent:'space-between',alignItems:'center',margin:'0.5rem 0'}}><div><div style={{color:C.t3,fontSize:'0.72rem'}}>{t('q_taxable')} (mk {f.markup}%{f.markup_extra>0?` + extra ${f.markup_extra}%`:''})</div><div style={{color:C.purple,fontWeight:700,fontSize:'1.3rem'}}>{fmtV(sale.totale)}</div></div><div style={{textAlign:'right'}}><div style={{color:C.t3,fontSize:'0.72rem'}}>{t('q_gross')}</div><div style={{color:C.t2,fontWeight:600}}>{fmtV(sale.imponibile-totali.campi.costo_prod)}</div></div></div>}
     
     {!isEdit&&<div style={{background:C.blueBg,border:`1px solid ${C.blueBr}`,borderRadius:6,padding:'0.4rem 0.75rem',fontSize:'0.75rem',color:C.blue,marginBottom:6}}>{t('q_auto_prints')}</div>}
-    <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}><Btn onClick={onClose}>{t('cancel')}</Btn><Btn onClick={()=>handleSave()} variant="pri"><FileText size={13}/>{isEdit?'Salva modifiche':'Salva preventivo'}</Btn></div>
+    <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}><Btn onClick={onClose}>{t('cancel')}</Btn><Btn onClick={()=>handleSave()} variant="pri"><FileText size={13}/>{isEdit?t('q_save_edit'):t('q_save_new')}</Btn></div>
   </div>);
 }
 
@@ -3625,7 +3947,7 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
   usedPrints.forEach(p=>{
     (p.materials||[]).forEach(({mat_id,peso_g})=>{
       const mat=mats.find(m=>m.id===mat_id);
-      const tipo=mat?.tipo||'Sconosciuto';
+      const tipo=mat?.tipo||t('dash_unknown');
       kgByTipo[tipo]=(kgByTipo[tipo]||0)+(+peso_g||0)/1000;
     });
   });
@@ -3957,7 +4279,7 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
 
 /* ══ CSV IMPORT REPORT MODAL ══ */
 function CsvImportReport({report,onConfirm,onClose}){
-  const {t}=useT();
+  const {t,colorLang}=useT();
   const fmtV=useFmt();
   if(!report)return null;
   const {diff,errors,mats:newMats}=report;
@@ -3988,7 +4310,7 @@ function CsvImportReport({report,onConfirm,onClose}){
           <div>
             <div style={{color:C.t,fontSize:'1rem',fontWeight:600}}>{t('csv_import_title')}</div>
             <div style={{color:C.t3,fontSize:'0.78rem',marginTop:2}}>
-              {newMats.length} materiali nel file · verifica le modifiche prima di confermare
+              {newMats.length} {t('csv_p_sub')}
             </div>
           </div>
           <button onClick={onClose} style={{background:'none',border:'none',color:C.t3,cursor:'pointer',padding:2,display:'flex'}}><X size={16}/></button>
@@ -3997,10 +4319,10 @@ function CsvImportReport({report,onConfirm,onClose}){
         {/* Summary bar */}
         <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6,marginBottom:'1rem'}}>
           {[
-            {label:'Nuovi',count:diff.created.length,color:C.ok,bg:C.okBg},
-            {label:'Modificati',count:diff.updated.length,color:C.blue,bg:C.blueBg},
-            {label:'Invariati',count:diff.unchanged.length,color:C.t3,bg:C.s2},
-            {label:'Rimossi',count:diff.removed.length,color:C.err,bg:C.errBg},
+            {label:t('csv_new'),count:diff.created.length,color:C.ok,bg:C.okBg},
+            {label:t('csv_mod'),count:diff.updated.length,color:C.blue,bg:C.blueBg},
+            {label:t('csv_same'),count:diff.unchanged.length,color:C.t3,bg:C.s2},
+            {label:t('csv_rem'),count:diff.removed.length,color:C.err,bg:C.errBg},
           ].map(({label,count,color,bg})=>(
             <div key={label} style={{background:bg,borderRadius:7,padding:'0.5rem',textAlign:'center'}}>
               <div style={{color,fontSize:'1.3rem',fontWeight:700,lineHeight:1}}>{count}</div>
@@ -4012,10 +4334,10 @@ function CsvImportReport({report,onConfirm,onClose}){
         <div style={{maxHeight:'50vh',overflowY:'auto',marginBottom:'1rem'}}>
 
           {/* Creati */}
-          <Section color={C.ok} bg={C.okBg} border={C.okBr} icon="✨" title="Nuovi materiali" count={diff.created.length}>
+          <Section color={C.ok} bg={C.okBg} border={C.okBr} icon="✨" title={t('csv_new_t')} count={diff.created.length}>
             {diff.created.map((m,i)=>(
               <div key={i} style={{display:'flex',alignItems:'center',gap:8,padding:'0.3rem 0',borderBottom:`1px solid ${C.b}`,fontSize:'0.8rem'}}>
-                <span style={{color:C.t,fontWeight:500,flex:1}}>{m.nome}</span>
+                <span style={{color:C.t,fontWeight:500,flex:1}}>{matNomeL(m,colorLang)}</span>
                 <span style={{color:C.t3}}>{m.tipo}</span>
                 <span style={{color:C.t3}}>{m.marca}</span>
                 <span style={{color:C.a,fontWeight:500}}>stock: {fmtG(m.stock)}g</span>
@@ -4024,16 +4346,16 @@ function CsvImportReport({report,onConfirm,onClose}){
           </Section>
 
           {/* Modificati */}
-          <Section color={C.blue} bg={C.blueBg} border={C.blueBr} icon="✏️" title="Materiali modificati" count={diff.updated.length}>
+          <Section color={C.blue} bg={C.blueBg} border={C.blueBr} icon="✏️" title={t('csv_mod_t')} count={diff.updated.length}>
             {diff.updated.map((m,i)=>(
               <div key={i} style={{marginBottom:8,paddingBottom:8,borderBottom:`1px solid ${C.b}`}}>
-                <div style={{color:C.t,fontWeight:500,fontSize:'0.82rem',marginBottom:4}}>{m.nome}</div>
+                <div style={{color:C.t,fontWeight:500,fontSize:'0.82rem',marginBottom:4}}>{matNomeL(m,colorLang)}</div>
                 {m.changes.map((ch,j)=>(
                   <div key={j} style={{display:'flex',alignItems:'center',gap:6,fontSize:'0.75rem',marginBottom:2,paddingLeft:8}}>
-                    <span style={{color:C.t3,minWidth:100}}>{ch.label}</span>
+                    <span style={{color:C.t3,minWidth:100}}>{t('csv_f_'+ch.field)}</span>
                     {ch.field==='colore'
                       ?<><span style={{display:'inline-block',width:12,height:12,borderRadius:3,background:String(ch.from),border:`1px solid ${C.b}`,flexShrink:0}}/><span style={{color:C.err}}>{ch.from}</span><span style={{color:C.t3,margin:'0 4px'}}>→</span><span style={{display:'inline-block',width:12,height:12,borderRadius:3,background:String(ch.to),border:`1px solid ${C.b}`,flexShrink:0}}/><span style={{color:C.ok}}>{ch.to}</span></>
-                      :<><span style={{color:C.err,textDecoration:'line-through'}}>{ch.from}</span><span style={{color:C.t3,margin:'0 4px'}}>→</span><span style={{color:C.ok,fontWeight:500}}>{ch.to}</span></>
+                      :<><span style={{color:C.err,textDecoration:'line-through'}}>{ch.field==='nome_colore'?translateColor(ch.from,colorLang):ch.from}</span><span style={{color:C.t3,margin:'0 4px'}}>→</span><span style={{color:C.ok,fontWeight:500}}>{ch.field==='nome_colore'?translateColor(ch.to,colorLang):ch.to}</span></>
                     }
                   </div>
                 ))}
@@ -4042,13 +4364,13 @@ function CsvImportReport({report,onConfirm,onClose}){
           </Section>
 
           {/* Rimossi */}
-          <Section color={C.err} bg={C.errBg} border={C.errBr} icon="🗑️" title="Rimossi dal database (assenti nel CSV)" count={diff.removed.length} defaultOpen={true}>
+          <Section color={C.err} bg={C.errBg} border={C.errBr} icon="🗑️" title={t('csv_rem_t')} count={diff.removed.length} defaultOpen={true}>
             <div style={{background:C.warnBg,border:`1px solid ${C.warnBr}`,borderRadius:5,padding:'0.4rem 0.625rem',marginBottom:8,fontSize:'0.75rem',color:C.warn}}>
-              ⚠ Questi materiali sono presenti nel database ma non nel CSV. Verranno eliminati se confermi.
+              ⚠ {t('csv_rem_warn')}
             </div>
             {diff.removed.map((m,i)=>(
               <div key={i} style={{display:'flex',alignItems:'center',gap:8,padding:'0.3rem 0',borderBottom:`1px solid ${C.b}`,fontSize:'0.8rem'}}>
-                <span style={{color:C.err,fontWeight:500,flex:1}}>{m.nome}</span>
+                <span style={{color:C.err,fontWeight:500,flex:1}}>{matNomeL(m,colorLang)}</span>
                 <span style={{color:C.t3}}>{m.tipo}</span>
                 <span style={{color:C.t3}}>{m.marca}</span>
                 <span style={{color:C.warn}}>stock: {fmtG(m.stock)}g</span>
@@ -4057,9 +4379,9 @@ function CsvImportReport({report,onConfirm,onClose}){
           </Section>
 
           {/* Invariati */}
-          <Section color={C.t3} bg={C.s2} border={C.b} icon="✓" title="Invariati" count={diff.unchanged.length} defaultOpen={false}>
+          <Section color={C.t3} bg={C.s2} border={C.b} icon="✓" title={t('csv_same')} count={diff.unchanged.length} defaultOpen={false}>
             <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
-              {diff.unchanged.map((m,i)=>(<span key={i} style={{background:C.s3,color:C.t3,borderRadius:4,padding:'2px 7px',fontSize:'0.72rem'}}>{m.nome}</span>))}
+              {diff.unchanged.map((m,i)=>(<span key={i} style={{background:C.s3,color:C.t3,borderRadius:4,padding:'2px 7px',fontSize:'0.72rem'}}>{matNomeL(m,colorLang)}</span>))}
             </div>
           </Section>
 
@@ -4081,13 +4403,13 @@ function CsvImportReport({report,onConfirm,onClose}){
         {/* Actions */}
         {!hasChanges&&diff.unchanged.length>0&&(
           <div style={{textAlign:'center',color:C.t3,fontSize:'0.85rem',padding:'0.5rem',marginBottom:'0.75rem'}}>
-            Nessuna modifica rilevata — il database è già allineato con il CSV.
+            {t('csv_no_change')}
           </div>
         )}
         <div style={{display:'flex',gap:8,justifyContent:'flex-end'}}>
           <button onClick={onClose} style={{background:C.s3,border:`1px solid ${C.b}`,color:C.t,borderRadius:6,padding:'0.4rem 0.875rem',cursor:'pointer',fontFamily:'inherit',fontSize:'0.85rem'}}>{t('cancel')}</button>
           {hasChanges&&<button onClick={onConfirm} style={{background:C.a,border:'none',color:'#000',borderRadius:6,padding:'0.4rem 0.875rem',cursor:'pointer',fontFamily:'inherit',fontSize:'0.85rem',fontWeight:600,display:'inline-flex',alignItems:'center',gap:5}}>
-            <Upload size={13}/>Conferma importazione
+            <Upload size={13}/>{t('csv_confirm')}
           </button>}
         </div>
       </div>
@@ -4161,17 +4483,17 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
   const handleCsvImport=e=>{
     const file=e.target.files[0];if(!file)return;
     const r=new FileReader();
-    r.onload=ev=>{try{const result=parseCsvMats(ev.target.result,mats);if(!result.ok){setCsvMsg({type:'err',text:t('inv_csv_err')+': '+result.errors.join(' ')});return;}setCsvReport(result);}catch(err){setCsvMsg({type:'err',text:t('inv_csv_err')+': '+err.message});}};
+    r.onload=ev=>{try{const result=parseCsvMats(ev.target.result,mats,t);if(!result.ok){setCsvMsg({type:'err',text:t('inv_csv_err')+': '+result.errors.join(' ')});return;}setCsvReport(result);}catch(err){setCsvMsg({type:'err',text:t('inv_csv_err')+': '+err.message});}};
     r.readAsText(file);e.target.value='';
   };
   const handleCsvConfirm=()=>{
     if(!csvReport)return;
     setMats(csvReport.mats);
     const{diff}=csvReport;const parts=[];
-    if(diff.created.length)parts.push(`${diff.created.length} nuovi`);
-    if(diff.updated.length)parts.push(`${diff.updated.length} modificati`);
-    if(diff.removed.length)parts.push(`${diff.removed.length} rimossi`);
-    setCsvReport(null);setCsvMsg({type:'ok',text:`Importazione completata: ${parts.join(', ')||'nessuna modifica'}.`});
+    if(diff.created.length)parts.push(tf(t,'csv_n_new',{n:diff.created.length}));
+    if(diff.updated.length)parts.push(tf(t,'csv_n_mod',{n:diff.updated.length}));
+    if(diff.removed.length)parts.push(tf(t,'csv_n_rem',{n:diff.removed.length}));
+    setCsvReport(null);setCsvMsg({type:'ok',text:tf(t,'csv_done',{x:parts.join(', ')||t('csv_n_none')})});
     setTimeout(()=>setCsvMsg(null),5000);
   };
 
@@ -4345,11 +4667,11 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
                   <span style={{width:9,height:9,borderRadius:'50%',background:gClr(sg.name),display:'inline-block',flexShrink:0}}/>
                   <span style={{color:gClr(sg.name),fontWeight:600,fontSize:'0.85rem'}}>{sg.name||'—'}</span>
                 </div>
-                {sg.crit>0&&<span style={{background:C.errBg,color:C.err,fontSize:'0.65rem',padding:'1px 5px',borderRadius:3,flexShrink:0}}>{sg.crit} crit.</span>}
+                {sg.crit>0&&<span style={{background:C.errBg,color:C.err,fontSize:'0.65rem',padding:'1px 5px',borderRadius:3,flexShrink:0}}>{sg.crit} {t('inv_c_crit')}</span>}
               </div>
               <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'3px 8px',marginBottom:5}}>
                 <div>
-                  <div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',letterSpacing:'.03em'}}>Mat.</div>
+                  <div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',letterSpacing:'.03em'}}>{t('side_mats')}</div>
                   <div style={{color:C.t,fontSize:'0.8rem',fontWeight:600}}>{sg.total}</div>
                 </div>
                 <div>
@@ -4357,12 +4679,12 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
                   <div style={{color:C.t2,fontSize:'0.8rem',fontWeight:600}}>{(sg.totG/1000).toFixed(2)} kg</div>
                 </div>
                 <div>
-                  <div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',letterSpacing:'.03em'}}>Valore</div>
+                  <div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',letterSpacing:'.03em'}}>{t('inv_c_value')}</div>
                   <div style={{color:C.ok,fontSize:'0.8rem',fontWeight:600}}>{fmtV(sg.totVal)}</div>
                 </div>
                 {sg.nAperte>0&&<div>
-                  <div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',letterSpacing:'.03em'}}>Aperte</div>
-                  <div style={{color:C.blue,fontSize:'0.8rem',fontWeight:600}}>{sg.nAperte} bob.</div>
+                  <div style={{color:C.t3,fontSize:'0.6rem',textTransform:'uppercase',letterSpacing:'.03em'}}>{t('inv_c_open')}</div>
+                  <div style={{color:C.blue,fontSize:'0.8rem',fontWeight:600}}>{sg.nAperte} {t('inv_c_spools')}</div>
                 </div>}
               </div>
               <div style={{marginTop:4,height:3,background:C.s2,borderRadius:1,overflow:'hidden'}}>
@@ -4387,7 +4709,7 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
             </div>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'3px 8px',marginBottom:6}}>
               <div>
-                <div style={{color:C.t3,fontSize:'0.62rem',textTransform:'uppercase',letterSpacing:'.03em'}}>Materiali</div>
+                <div style={{color:C.t3,fontSize:'0.62rem',textTransform:'uppercase',letterSpacing:'.03em'}}>{t('inv_c_mats')}</div>
                 <div style={{color:C.t,fontSize:'0.82rem',fontWeight:600}}>{g.total}</div>
               </div>
               <div>
@@ -4395,12 +4717,12 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
                 <div style={{color:C.t2,fontSize:'0.82rem',fontWeight:600}}>{(g.totG/1000).toFixed(2)} kg</div>
               </div>
               <div>
-                <div style={{color:C.t3,fontSize:'0.62rem',textTransform:'uppercase',letterSpacing:'.03em'}}>Valore</div>
+                <div style={{color:C.t3,fontSize:'0.62rem',textTransform:'uppercase',letterSpacing:'.03em'}}>{t('inv_c_value')}</div>
                 <div style={{color:C.ok,fontSize:'0.82rem',fontWeight:600}}>{fmtV(g.totVal)}</div>
               </div>
               {g.nAperte>0&&<div>
-                <div style={{color:C.t3,fontSize:'0.62rem',textTransform:'uppercase',letterSpacing:'.03em'}}>Aperte</div>
-                <div style={{color:C.blue,fontSize:'0.82rem',fontWeight:600}}>{g.nAperte} bob.</div>
+                <div style={{color:C.t3,fontSize:'0.62rem',textTransform:'uppercase',letterSpacing:'.03em'}}>{t('inv_c_open')}</div>
+                <div style={{color:C.blue,fontSize:'0.82rem',fontWeight:600}}>{g.nAperte} {t('inv_c_spools')}</div>
               </div>}
             </div>
             {groupBy==='marca'&&g.tipi.length>0&&(
@@ -4426,7 +4748,7 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
                 style={{background:'rgba(255,255,255,0.07)',border:'none',color:C.t3,borderRadius:4,padding:'2px 5px',cursor:'pointer',display:'flex',alignItems:'center',flexShrink:0}}>
                 <Edit2 size={9}/>
               </button>
-              <button onClick={()=>setConfirm({type:'mat',id:m.id,nome:matNome(m)})} title={t('del')}
+              <button onClick={()=>setConfirm({type:'mat',id:m.id,nome:matNomeL(m,colorLang)})} title={t('del')}
                 style={{background:'rgba(200,0,0,0.15)',border:'none',color:C.err,borderRadius:4,padding:'2px 5px',cursor:'pointer',display:'flex',alignItems:'center',flexShrink:0}}>
                 <Trash2 size={9}/>
               </button>
@@ -4635,7 +4957,7 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
             <span style={{color:C.t2,fontSize:'0.78rem'}}>{t('nav_mat').toLowerCase()}</span>
           </div>
           {(selG||showCrit)&&<span style={{color:C.t3,fontSize:'0.72rem'}}>· val. {fmtV(stockVal)}</span>}
-          {!(selG||showCrit)&&<span style={{color:C.t3,fontSize:'0.72rem'}}>· tot. inv. {fmtV(totInv)}</span>}
+          {!(selG||showCrit)&&<span style={{color:C.t3,fontSize:'0.72rem'}}>· {t('inv_c_tot_inv')} {fmtV(totInv)}</span>}
         </div>
       ):(
         /* Vista Schede — badge uguale alla vista Stock */
@@ -5040,7 +5362,7 @@ function RicevutaView({quote,quotes,settings,clients,mats,printers,rcptNums,setR
       openPdf(html);
     }catch(e){
       console.error('buildRicevutaHtml error:',e);
-      alert('Errore nella generazione del PDF: '+e.message);
+      alert(t('pdf_err_gen')+': '+e.message);
     }
   };
   const isLocked=rcv.emessa&&!rcv.annullata;
@@ -5089,7 +5411,7 @@ function RicevutaView({quote,quotes,settings,clients,mats,printers,rcptNums,setR
         </div>}
         <div style={{background:C.s2,borderRadius:8,padding:'0.875rem'}}>
           <div style={{color:C.t2,fontSize:'0.75rem',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:6}}>{t('rcpt_object')}</div>
-          <textarea value={rcv.oggetto} onChange={e=>!isLocked&&s('oggetto',e.target.value)} disabled={isLocked} rows={3} style={{...ta,resize:'vertical'}} placeholder={q.note||'Descrizione della prestazione...'}/>
+          <textarea value={rcv.oggetto} onChange={e=>!isLocked&&s('oggetto',e.target.value)} disabled={isLocked} rows={3} style={{...ta,resize:'vertical'}} placeholder={q.note||t('ph_service')}/>
           <div style={{color:C.t2,fontSize:'0.75rem',textTransform:'uppercase',letterSpacing:'.05em',margin:'8px 0 4px'}}>{t('rcpt_period')}</div>
           <Inp v={rcv.periodo} set={v=>!isLocked&&s('periodo',v)} ph={t('rcpt_period_ph')} disabled={isLocked}/>
         </div>
@@ -5191,7 +5513,7 @@ function RicevutaView({quote,quotes,settings,clients,mats,printers,rcptNums,setR
             <span style={{color:C.t2,fontSize:'0.78rem',flex:1}}>{cliName}</span>
             <span style={{color:C.a,fontSize:'0.78rem',fontWeight:600}}>{x.prezzo?`${settings.valuta||'€'} ${(+x.prezzo).toFixed(2)}`:'—'}</span>
             {isAnn&&<span style={{color:C.err,fontSize:'0.68rem',fontWeight:700}}>&#x26D4; {t('rcpt_cancelled')}</span>}
-            {isArchived&&<span style={{color:C.t3,fontSize:'0.65rem',fontStyle:'italic'}}>storico</span>}
+            {isArchived&&<span style={{color:C.t3,fontSize:'0.65rem',fontStyle:'italic'}}>{t('rcpt_archived')}</span>}
             <div style={{display:'flex',gap:4,flexShrink:0}}>
               <Btn onClick={()=>openPdf(buildRicevutaHtml(x,{...rv,righe_extra:rv.righe_extra||[]},settings,lang,false,false,clients,mats,printers))} variant={isAnn?'dan':'blue'} sm><FileText size={10}/>{t('rcpt_detail')}</Btn>
               <Btn onClick={()=>openPdf(buildRicevutaHtml(x,{...rv,righe_extra:rv.righe_extra||[]},settings,lang,true,false,clients,mats,printers))} variant={isAnn?'dan':'sec'} sm><FileText size={10}/>{t('rcpt_synth')}</Btn>
@@ -5276,7 +5598,7 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
         const pCount=totalPrints;
         const restoredMsg=pCount>0?` · ${pCount} ${t('q_import_prints_restored')}`:'';
         alert(`✓ ${qCount} ${t('q_import_restored')}${restoredMsg}.`);
-      }catch{alert('Errore: file non valido.');}
+      }catch{alert(t('err_file_invalid'));}
       e.target.value='';
     };
     r.readAsText(file);
@@ -5296,7 +5618,7 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
     const isSel=q.id===selId;
     const isInt=!!q.uso_interno;
     const qs=q.stato||'In attesa';
-    const changes=detectChanges(q,mats,printers,settings.c_kwh,settings.valuta||"€");
+    const changes=detectChanges(q,mats,printers,settings.c_kwh,settings.valuta||"€",t,colorLang);
     /* su un preventivo chiuso la variazione dei prezzi non interessa più */
     const hasC=changes.length>0&&!q.congelato&&!['Completato','Annullato'].includes(q.stato);
     const showRcptBtn=qs==='Completato'&&!isInt;
@@ -5341,7 +5663,7 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
   /* Pannello dettaglio preventivo selezionato */
   const DetailPanel=({q})=>{
     const isInt=!!q.uso_interno;
-    const changes=detectChanges(q,mats,printers,settings.c_kwh,settings.valuta||"€");
+    const changes=detectChanges(q,mats,printers,settings.c_kwh,settings.valuta||"€",t,colorLang);
     /* su un preventivo chiuso la variazione dei prezzi non interessa più */
     const hasC=changes.length>0&&!q.congelato&&!['Completato','Annullato'].includes(q.stato);
     const rcptLocked=!!(q.ricevuta?.emessa&&!q.ricevuta?.annullata);
@@ -5384,7 +5706,7 @@ function QuoteView({quotes,mats,printers,settings,usedNums,clients,prints,onAddQ
                 <span style={{color:C.t,fontSize:'0.82rem',fontWeight:500}}>{mod.nome_modello||`M${i+1}`}</span>
                 <div style={{color:C.t3,fontSize:'0.68rem',marginTop:1}}>
                   {(consumoEffettivo(mod).materials||[]).map(({mat_id,peso_g})=>{const m=mats.find(x=>x.id===mat_id);return m?`${matNomeL(m,colorLang)} ${fmtG(peso_g)}g`:null;}).filter(Boolean).join(' · ')}
-                  {(()=>{const e=consumoEffettivo(mod);return e.ore||e.min?` · ${+e.ore||0}h${e.min>0?` ${e.min}m`:''}`:'';})()}{mod.m_op>0?` · ${fmtV(mod.m_op)} man.`:''}
+                  {(()=>{const e=consumoEffettivo(mod);return e.ore||e.min?` · ${+e.ore||0}h${e.min>0?` ${e.min}m`:''}`:'';})()}{mod.m_op>0?` · ${fmtV(mod.m_op)} ${t('q_labor_short')}`:''}
                 </div>
               </div>
               <Badge label={tSt(mod.stato,t)} color={qStaClr(mod.stato)}/>
@@ -5747,7 +6069,7 @@ function DefMatColorEditor({coloriMap,setSettings}){
 }
 
 function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,setPrints,quotes,setQuotes,printers,setPrinters,clients,setClients,usedNums,setUsedNums,rcptNums,setRcptNums,setReport,sessionFileName,setModal,setConfirm}){
-  const {t,lang,setLang}=useT();
+  const {t,lang,setLang,colorLang}=useT();
   const fmtV=useFmt();
   const importAllRef=useRef();const importMatRef=useRef();const importCsvMatRef=useRef();const importCsvDualRef=useRef();const logoRef=useRef();
   const [newSx,setNewSx]=useState({nome:'',prezzo:0});
@@ -5791,20 +6113,20 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
       const notes=[];const errs=[];
       if(!matFile){setReport({title:t('imp_err'),notes:[t('csv_dual_err_nomat')],type:'err'});e.target.value='';return;}
       /* parse materiali */
-      const matResult=parseCsvMats(matFile.text,mats);
+      const matResult=parseCsvMats(matFile.text,mats,t);
       if(!matResult.ok){setReport({title:t('imp_err'),notes:[t('inv_csv_err'),...matResult.errors],type:'err'});e.target.value='';return;}
       let newMats=[...matResult.mats];
       /* report materiali */
       const d=matResult.diff;
-      if(d.created.length)notes.push(`✨ Nuovi: ${d.created.length} — ${d.created.map(m=>m.nome).slice(0,4).join(', ')}${d.created.length>4?'…':''}`);
-      if(d.updated.length)notes.push(`✏️ Modificati: ${d.updated.length}`);
-      if(d.unchanged.length)notes.push(`✓ Invariati: ${d.unchanged.length}`);
-      if(d.removed.length)notes.push(`🗑️ Rimossi: ${d.removed.length}`);
+      if(d.created.length)notes.push(`✨ ${t('csv_new')}: ${d.created.length} — ${d.created.map(m=>matNomeL(m,colorLang)).slice(0,4).join(', ')}${d.created.length>4?'…':''}`);
+      if(d.updated.length)notes.push(`✏️ ${t('csv_mod')}: ${d.updated.length}`);
+      if(d.unchanged.length)notes.push(`✓ ${t('csv_same')}: ${d.unchanged.length}`);
+      if(d.removed.length)notes.push(`🗑️ ${t('csv_rem')}: ${d.removed.length}`);
       matResult.errors.forEach(er=>errs.push(`⚠ ${er}`));
       /* parse bobine */
       let spoolCount=0;
       if(spoolFile){
-        const spResult=parseCsvSpools(spoolFile.text,newMats);
+        const spResult=parseCsvSpools(spoolFile.text,newMats,t);
         spResult.errors.forEach(er=>errs.push(er));
         if(spResult.ok&&Object.keys(spResult.spoolsMap).length>0){
           newMats=newMats.map(m=>{
@@ -5827,9 +6149,9 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
     }).catch(err=>setReport({title:t('imp_err'),notes:[err.message],type:'err'}));
     e.target.value='';
   };
-  const importAll=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);if(!raw.mats&&!raw.prints&&!raw.quotes){setReport({title:t('imp_unknown'),notes:[t('imp_invalid')],type:'err'});return;}const mg=migrateBackup(raw);setMats(mg.mats);setPrints(mg.prints);setQuotes(mg.quotes);setPrinters(mg.printers);setSettings({...mg.settings,logo:mg.settings.logo||settings.logo});setUsedNums(mg.usedNums);if(mg.clients)setClients(mg.clients);if(mg.rcptNums)setRcptNums(mg.rcptNums);setReport({title:t('imp_ok'),notes:[`${mg.mats.length} mat. · ${mg.prints.length} stampe · ${mg.quotes.length} prev.`,...mg.notes],type:mg.sourceVersion!==DATA_VERSION?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[t('imp_invalid'),`${err.message}`],type:'err'});}};r.readAsText(file);e.target.value='';};
-  const importMatsCsv=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const result=parseCsvMats(ev.target.result,mats);if(!result.ok){setReport({title:t('imp_err'),notes:[t('inv_csv_err'),...result.errors],type:'err'});return;}setMats(result.mats);const{diff,errors}=result;const notes=[];if(diff.created.length)notes.push(`✨ Nuovi: ${diff.created.length} — ${diff.created.map(m=>m.nome).slice(0,5).join(', ')}${diff.created.length>5?'…':''}`);if(diff.updated.length)notes.push(`✏️ Modificati: ${diff.updated.length} — ${diff.updated.map(m=>m.nome).slice(0,5).join(', ')}${diff.updated.length>5?'…':''}`);if(diff.removed.length)notes.push(`🗑️ Rimossi: ${diff.removed.length} — ${diff.removed.map(m=>m.nome).slice(0,5).join(', ')}${diff.removed.length>5?'…':''}`);if(diff.unchanged.length)notes.push(`✓ Invariati: ${diff.unchanged.length} materiali`);errors.forEach(e=>notes.push(`⚠ ${e}`));setReport({title:`CSV importato — ${result.mats.length} materiali`,notes:notes.length?notes:['Nessuna modifica rilevata.'],type:diff.removed.length>0?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
-  const importMats=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);const{mats:nm,notes,ok}=migrateMatsOnly(raw);if(!ok){setReport({title:t('imp_err'),notes,type:'err'});return;}setMats(nm);setReport({title:`${nm.length} materiali importati`,notes,type:'ok'});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
+  const importAll=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);if(!raw.mats&&!raw.prints&&!raw.quotes){setReport({title:t('imp_unknown'),notes:[t('imp_invalid')],type:'err'});return;}const mg=migrateBackup(raw,t);setMats(mg.mats);setPrints(mg.prints);setQuotes(mg.quotes);setPrinters(mg.printers);setSettings({...mg.settings,logo:mg.settings.logo||settings.logo});setUsedNums(mg.usedNums);if(mg.clients)setClients(mg.clients);if(mg.rcptNums)setRcptNums(mg.rcptNums);setReport({title:t('imp_ok'),notes:[tf(t,'imp_counts',{m:mg.mats.length,p:mg.prints.length,q:mg.quotes.length}),...mg.notes],type:mg.sourceVersion!==DATA_VERSION?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[t('imp_invalid'),`${err.message}`],type:'err'});}};r.readAsText(file);e.target.value='';};
+  const importMatsCsv=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const result=parseCsvMats(ev.target.result,mats,t);if(!result.ok){setReport({title:t('imp_err'),notes:[t('inv_csv_err'),...result.errors],type:'err'});return;}setMats(result.mats);const{diff,errors}=result;const notes=[];if(diff.created.length)notes.push(`✨ ${t('csv_new')}: ${diff.created.length} — ${diff.created.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.created.length>5?'…':''}`);if(diff.updated.length)notes.push(`✏️ ${t('csv_mod')}: ${diff.updated.length} — ${diff.updated.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.updated.length>5?'…':''}`);if(diff.removed.length)notes.push(`🗑️ ${t('csv_rem')}: ${diff.removed.length} — ${diff.removed.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.removed.length>5?'…':''}`);if(diff.unchanged.length)notes.push(`✓ ${t('csv_same')}: ${diff.unchanged.length} ${t('imp_mats_word')}`);errors.forEach(e=>notes.push(`⚠ ${e}`));setReport({title:tf(t,'imp_csv_title',{n:result.mats.length}),notes:notes.length?notes:[t('imp_no_change')],type:diff.removed.length>0?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
+  const importMats=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);const{mats:nm,notes,ok}=migrateMatsOnly(raw,t);if(!ok){setReport({title:t('imp_err'),notes,type:'err'});return;}setMats(nm);setReport({title:tf(t,'imp_n_mats',{n:nm.length}),notes,type:'ok'});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
   const importLogo=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>ss('logo',ev.target.result);r.readAsDataURL(file);e.target.value='';};
 
 
@@ -5862,9 +6184,9 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
       {REGIMI.map(r=>(<button key={r} onClick={()=>{ss('regime',r);if(r!=='ordinario')ss('iva',0);else ss('iva',22);}} style={{padding:'0.4rem 0.875rem',borderRadius:6,border:`1px solid ${settings.regime===r?C.a:C.b}`,background:settings.regime===r?C.a2:'transparent',color:settings.regime===r?C.a:C.t2,cursor:'pointer',fontSize:'0.85rem',fontFamily:'inherit'}}>{r==='ordinario'?t('set_regime_ord'):r==='forfettario'?t('set_regime_forf'):t('set_regime_occ')}</button>))}
     </div>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0.5rem',marginBottom:'0.75rem'}}>
-      <F label={t('set_iva')}><Inp type="number" v={settings.regime==='ordinario'?+settings.iva:0} set={v=>settings.regime==='ordinario'&&ss('iva',+v)} min={0} step={1}/>{settings.regime!=='ordinario'&&<div style={{color:C.t3,fontSize:'0.7rem',marginTop:2}}>IVA 0% per questo regime</div>}</F>
+      <F label={t('set_iva')}><Inp type="number" v={settings.regime==='ordinario'?+settings.iva:0} set={v=>settings.regime==='ordinario'&&ss('iva',+v)} min={0} step={1}/>{settings.regime!=='ordinario'&&<div style={{color:C.t3,fontSize:'0.7rem',marginTop:2}}>{t('set_iva_zero')}</div>}</F>
       <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:4,padding:'0.25rem 0'}}>
-        <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em'}}>Ritenuta d'acconto</div>
+        <div style={{color:C.t2,fontSize:'0.7rem',textTransform:'uppercase',letterSpacing:'0.04em'}}>{t('set_withholding')}</div>
         <div style={{display:'flex',justifyContent:'center'}}>
           {settings.regime==='occasionale'
             ?<Chk v={settings.ritenuta} set={v=>ss('ritenuta',v)} label={t('set_ritenuta_apply')}/>
@@ -5904,10 +6226,10 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
       <div style={{color:C.t,fontSize:'0.82rem',fontWeight:500,marginBottom:8}}>{t('set_formula')}</div>
       <div style={{background:C.s3,borderRadius:5,padding:'0.625rem 0.875rem',marginBottom:'0.75rem'}}>
         <code style={{color:C.a,fontSize:'0.77rem',lineHeight:1.8,display:'block'}}>
-          Costo materiali = Σ ( P_g × W_g × (1 + mat_mk%) × (1 + fail%) )
+          {t('set_formula_mat')} = Σ ( P_g × W_g × (1 + mat_mk%) × (1 + fail%) )
         </code>
         <code style={{color:C.t2,fontSize:'0.77rem',lineHeight:1.8,display:'block'}}>
-          Costo totale = Costo materiali + T_h×E_kw×C_kwh + T_h×A_h + M_op + Corriere
+          {t('set_formula_tot')} = {t('set_formula_mat')} + T_h×E_kw×C_kwh + T_h×A_h + M_op + {t('set_formula_ship')}
         </code>
       </div>
       <div style={{color:C.t2,fontSize:'0.75rem',fontWeight:500,marginBottom:6}}>{t('set_formula_legend')}</div>
@@ -6054,7 +6376,7 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
           <button key={code} onClick={()=>setLang(code)} style={{padding:'0.875rem 1.5rem',borderRadius:10,border:`2px solid ${lang===code?C.a:C.b}`,background:lang===code?C.a2:C.s2,color:lang===code?C.a:C.t2,cursor:'pointer',fontSize:'0.9rem',fontFamily:'inherit',fontWeight:lang===code?700:400,display:'flex',flexDirection:'column',alignItems:'center',gap:6,minWidth:110}}>
             <span style={{fontSize:'2rem'}}>{flag}</span>
             <span>{label}</span>
-            {lang===code&&<span style={{fontSize:'0.7rem',color:C.a,opacity:0.8}}>✓ attiva</span>}
+            {lang===code&&<span style={{fontSize:'0.7rem',color:C.a,opacity:0.8}}>✓ {t('lang_active')}</span>}
           </button>
         ))}
       </div>
@@ -6090,10 +6412,10 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
       background:'none',padding:2,display:'inline-block',
     });
     const SLOTS_GROUPS=[
-      {label:t('tema_bg'),keys:['bg','s1','s2','s3'],labels:['Sfondo','Pannelli','Schede','Input']},
-      {label:t('tema_borders'),keys:['b'],labels:['Bordi']},
-      {label:t('tema_text1'),keys:['t','t2','t3'],labels:['Primario','Secondario','Hint']},
-      {label:t('tema_accent'),keys:['a','ok','warn','err'],labels:['Accento','Successo','Avviso','Errore']},
+      {label:t('tema_bg'),keys:['bg','s1','s2','s3'],labels:[t('tema_s_bg'),t('tema_s_s1'),t('tema_s_s2'),t('tema_s_s3')]},
+      {label:t('tema_borders'),keys:['b'],labels:[t('tema_s_b')]},
+      {label:t('tema_text1'),keys:['t','t2','t3'],labels:[t('tema_s_t'),t('tema_s_t2'),t('tema_s_t3')]},
+      {label:t('tema_accent'),keys:['a','ok','warn','err'],labels:[t('tema_s_a'),t('tema_s_ok'),t('tema_s_warn'),t('tema_s_err')]},
     ];
     return(
       <div>
@@ -6109,8 +6431,8 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
                 <div style={{display:'flex',gap:5,marginBottom:5}}>
                   {[p.bg,p.a,p.ok,p.err].map((c,i)=><span key={i} style={{display:'inline-block',width:10,height:10,borderRadius:'50%',background:c,border:`1px solid ${p.b}`}}/>)}
                 </div>
-                <div style={{color:p.t,fontSize:'0.78rem',fontWeight:active?600:400}}>{p.nome}</div>
-                {active&&<div style={{color:p.a,fontSize:'0.62rem',marginTop:2}}>✓ attivo</div>}
+                <div style={{color:p.t,fontSize:'0.78rem',fontWeight:active?600:400}}>{t('tema_n_'+p.id)}</div>
+                {active&&<div style={{color:p.a,fontSize:'0.62rem',marginTop:2}}>✓ {t('tema_active')}</div>}
               </button>
             );
           })}
@@ -6126,8 +6448,8 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
                 <div style={{display:'flex',gap:5,marginBottom:5}}>
                   {[p.bg,p.a,p.ok,p.err].map((c,i)=><span key={i} style={{display:'inline-block',width:10,height:10,borderRadius:'50%',background:c,border:`1px solid ${p.b}`}}/>)}
                 </div>
-                <div style={{color:p.t,fontSize:'0.78rem',fontWeight:active?600:400}}>{p.nome}</div>
-                {active&&<div style={{color:p.a,fontSize:'0.62rem',marginTop:2}}>✓ attivo</div>}
+                <div style={{color:p.t,fontSize:'0.78rem',fontWeight:active?600:400}}>{t('tema_n_'+p.id)}</div>
+                {active&&<div style={{color:p.a,fontSize:'0.62rem',marginTop:2}}>✓ {t('tema_active')}</div>}
               </button>
             );
           })}
@@ -6346,7 +6668,7 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
     <input ref={importCsvMatRef} type="file" accept=".csv,text/csv" onChange={importMatsCsv} style={{display:'none'}}/>
     <input ref={importCsvDualRef} type="file" accept=".csv,text/csv" multiple onChange={importDualCsv} style={{display:'none'}}/>
 
-    <div style={{background:C.s2,borderRadius:8,padding:'0.75rem 1rem',fontSize:'0.75rem',color:C.t3,marginTop:'1rem'}}><strong style={{color:C.t2}}>Print3D Manager {APP_VERSION}</strong> (formato dati v{DATA_VERSION}) · {t('set_footer')}</div>
+    <div style={{background:C.s2,borderRadius:8,padding:'0.75rem 1rem',fontSize:'0.75rem',color:C.t3,marginTop:'1rem'}}><strong style={{color:C.t2}}>Print3D Manager {APP_VERSION}</strong> ({t('set_data_format')} v{DATA_VERSION}) · {t('set_footer')}</div>
   </div>);}
 
   if(settingsSub==='stampanti') return(<div>
@@ -6481,7 +6803,7 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
 
     {/* ── Footer ── */}
     <div style={{textAlign:'center',color:C.t3,fontSize:'0.67rem',lineHeight:1.8,paddingBottom:'0.5rem'}}>
-      <div>Print3D Manager {APP_VERSION} · Software gratuito</div>
+      <div>Print3D Manager {APP_VERSION} · {t('about_free')}</div>
       <div>{lang==='it'?"Fornito \"così com'è\", senza garanzie di alcun tipo.":'Provided "as is", without warranties of any kind.'}</div>
     </div>
   </div>);
@@ -6722,6 +7044,7 @@ export default function App(){
 
   /* link EXISTING session file via FSA (showOpenFilePicker — no overwrite prompt) */
   const linkExistingFile=useCallback(async()=>{
+    const tl=mkT(lang);
     if(!FSA_SUPPORTED)return;
     try{
       const [h]=await window.showOpenFilePicker({
@@ -6732,7 +7055,7 @@ export default function App(){
       /* request readwrite permission */
       const perm=await h.requestPermission({mode:'readwrite'});
       if(perm!=='granted'){
-        alert('Permesso di scrittura negato. Il file non può essere usato per il salvataggio automatico.');
+        alert(tl('sess_perm_denied'));
         return;
       }
       /* try to read existing data and offer to load */
@@ -6742,10 +7065,8 @@ export default function App(){
         if(text.trim()){
           const raw=JSON.parse(text);
           if(raw&&(raw.mats||raw.prints||raw.quotes)){
-            const savedDate=raw._saved?new Date(raw._saved).toLocaleString('it-IT'):'—';
-            const load=window.confirm(
-              `File trovato con dati salvati il: ${savedDate}\n\nVuoi caricare i dati da questo file?\n\n• OK     → Carica i dati (i dati correnti verranno sostituiti)\n• Annulla → Collega solo il file (i dati correnti restano, il file verrà aggiornato al prossimo salvataggio)`
-            );
+            const savedDate=raw._saved?new Date(raw._saved).toLocaleString(lang==='en'?'en-GB':'it-IT'):'—';
+            const load=window.confirm(tf(tl,'sess_found',{d:savedDate}));
             if(load){
               const mg=migrateBackup(raw);
               setMats(mg.mats);
@@ -6768,7 +7089,7 @@ export default function App(){
       setLastSaved(new Date());
       setTimeout(()=>setSaveStatus('idle'),3000);
     }catch(e){if(e.name!=='AbortError')console.error(e);}
-  },[setMats,setPrints,setQuotes,setPrinters,setSettings,setUsedNums,setClients]);
+  },[lang,setMats,setPrints,setQuotes,setPrinters,setSettings,setUsedNums,setClients]);
 
   /* auto-save every 5 minutes */
   useEffect(()=>{
@@ -6778,10 +7099,10 @@ export default function App(){
 
   /* beforeunload: warn if FSA not linked (can't force download) */
   useEffect(()=>{
-    const h=e=>{if(!fileHandleRef.current){e.preventDefault();e.returnValue='Dati non salvati su file. Esportare un backup prima di chiudere?';}};
+    const h=e=>{if(!fileHandleRef.current){e.preventDefault();e.returnValue=mkT(lang)('sess_unsaved');}};
     window.addEventListener('beforeunload',h);
     return()=>window.removeEventListener('beforeunload',h);
-  },[]);
+  },[lang]);
 
   /* close app handler */
   const handleCloseApp=useCallback(async()=>{
@@ -6833,18 +7154,20 @@ export default function App(){
     return()=>window.removeEventListener('p3d_reset_session',h);
   },[]);
 
+  const coloriLang=linguaColori(settings,lang);
   const applyStock=useCallback((msList)=>{
     if(!msList||msList.length===0)return;
+    const tl=mkT(lang);
     /* tutto dentro il functional update — ms è sempre lo stato più recente */
     setMats(ms=>{
       /* raccoglie warning usando ms (sempre aggiornato) */
       const warnings=[];
       msList.forEach(({mat_id,peso_g})=>{
         const m=ms.find(x=>x.id===mat_id);
-        if(m&&+peso_g>m.stock)warnings.push(`${m.nome}: richiesti ${Math.round(peso_g*10)/10}g, disponibili ${Math.round(m.stock*10)/10}g → azzerato`);
+        if(m&&+peso_g>m.stock)warnings.push(`${matNomeL(m,coloriLang)}: ${tf(tl,'stk_low_row',{a:Math.round(peso_g*10)/10,b:Math.round(m.stock*10)/10})}`);
       });
       /* mostra alert solo se ci sono warning (non bloccante per lo stato) */
-      if(warnings.length>0)setTimeout(()=>alert(`⚠ Stock insufficiente per:\n${warnings.map(w=>`• ${w}`).join('\n')}\nLo stock verrà azzerato.`),0);
+      if(warnings.length>0)setTimeout(()=>alert(`⚠ ${tl('stk_low_title')}\n${warnings.map(w=>`• ${w}`).join('\n')}\n${tl('stk_low_end')}`),0);
       return ms.map(m=>{
         const used=msList.filter(x=>x.mat_id===m.id).reduce((s,x)=>s+(+x.peso_g||0),0);
         if(used<=0)return m;
@@ -6857,7 +7180,7 @@ export default function App(){
         return{...m,stock:Math.max(0,m.stock-used)};
       });
     });
-  },[]);/* no deps: tutto usa ms fresco dal functional update */
+  },[lang,coloriLang]);/* i materiali arrivano freschi dal functional update */
 
   const applyWaste=useCallback((qtys)=>{
     setMats(ms=>ms.map(m=>{
@@ -7100,7 +7423,7 @@ export default function App(){
     const q = quotes.find(x => x.id === qid);
     if (!q) return;
     const newNum = q.uso_interno ? `${q.numero}-dup` : `${q.numero}-dup`;
-    if (isQNUsed(newNum, quotes, usedNums)) { alert(`Il numero "${newNum}" esiste già.`); return; }
+    if (isQNUsed(newNum, quotes, usedNums)) { alert(tf(t,'q_err_num_exists',{n:newNum})); return; }
     
     const mList = q.modelli && q.modelli.length > 0 ? q.modelli : [{
       id: uid(), nome_modello: 'Modello', printer_id: q.printer_id, materials: q.materials || [], ore: q.ore, min: q.min, m_op: q.m_op, servizi: q.servizi || [], stato: q.stato
@@ -7208,12 +7531,12 @@ export default function App(){
   ];
 
   /* save status label */
-  const saveLabel=saveStatus==='saving'?t('sess_saving'):saveStatus==='saved'?`${t('sess_saved')} ✓`:saveStatus==='error'?'Errore salvataggio':lastSaved?`${t('sess_saved')}: ${lastSaved.toLocaleTimeString(lang==='en'?'en-GB':'it-IT',{hour:'2-digit',minute:'2-digit'})}`:t('sess_never');
+  const saveLabel=saveStatus==='saving'?t('sess_saving'):saveStatus==='saved'?`${t('sess_saved')} ✓`:saveStatus==='error'?t('sess_save_err'):lastSaved?`${t('sess_saved')}: ${lastSaved.toLocaleTimeString(lang==='en'?'en-GB':'it-IT',{hour:'2-digit',minute:'2-digit'})}`:t('sess_never');
   const saveLabelColor=saveStatus==='saved'?C.ok:saveStatus==='error'?C.err:C.t3;
   const memClr=memUsage.pct>80?C.err:memUsage.pct>60?C.warn:C.ok;
 
   return(
-    <LangCtx.Provider value={{t,lang,setLang,valuta:settings.valuta||'€',colorLang:settings.colori_en&&lang==='it'?'en':lang}}>
+    <LangCtx.Provider value={{t,lang,setLang,valuta:settings.valuta||'€',colorLang:linguaColori(settings,lang)}}>
     <div style={{display:'flex',flexDirection:'column',height:'100vh',overflow:'hidden',background:C.bg,fontFamily:'system-ui,sans-serif',position:'relative',color:C.t}}>
       {/* ══ TOP BAR ══ */}
       <header style={{background:C.s1,borderBottom:`3px solid ${C.a}`,borderTop:`3px solid ${C.a}`,display:'flex',alignItems:'stretch',height:88,flexShrink:0,zIndex:50}}>
@@ -7426,8 +7749,8 @@ export default function App(){
               ):isQuoteWithPrints?(
                 <>
                   <div style={{color:C.t2,fontSize:'0.875rem',marginBottom:'1rem'}}>
-                    Preventivo <strong style={{color:C.t}}>{confirm.nome}</strong> — {t('q_del_has_prints')}
-                    <span style={{color:C.t3,fontSize:'0.78rem',display:'block',marginTop:4}}>{linkedPrints.length} stampa/e collegata/e.</span>
+                    {t('q_del_word')} <strong style={{color:C.t}}>{confirm.nome}</strong> — {t('q_del_has_prints')}
+                    <span style={{color:C.t3,fontSize:'0.78rem',display:'block',marginTop:4}}>{tf(t,'q_del_linked',{n:linkedPrints.length})}</span>
                   </div>
                   <div style={{display:'flex',flexDirection:'column',gap:6,marginBottom:'1rem'}}>
                     <button onClick={()=>deleteItem(confirm.type,confirm.id,'unlink')}
@@ -7464,7 +7787,7 @@ export default function App(){
           <div style={{background:C.s1,border:`1px solid ${C.b}`,borderRadius:12,padding:'2rem',textAlign:'center',maxWidth:340}}>
             {closeState==='saving'?(<><div style={{color:C.a,fontSize:'2rem',marginBottom:'0.75rem'}}>💾</div><div style={{color:C.t,fontWeight:600,fontSize:'1rem',marginBottom:6}}>{t('sess_close_saving')}</div><div style={{color:C.t3,fontSize:'0.82rem'}}>{t('sess_wait')}</div></>):(
               <><div style={{color:C.ok,fontSize:'2rem',marginBottom:'0.75rem'}}>✓</div><div style={{color:C.t,fontWeight:600,fontSize:'1rem',marginBottom:6}}>{t('sess_close_ok')}</div>
-              <div style={{color:C.t3,fontSize:'0.82rem',marginBottom:'1.25rem'}}>{FSA_SUPPORTED&&fileHandle?'File di sessione aggiornato automaticamente.':'File scaricato nella cartella Download.'}</div>
+              <div style={{color:C.t3,fontSize:'0.82rem',marginBottom:'1.25rem'}}>{FSA_SUPPORTED&&fileHandle?t('sess_closed_fsa'):t('sess_closed_dl')}</div>
               <button onClick={()=>{try{window.close();}catch{}setCloseState(null);}} style={{background:C.a,border:'none',color:'#000',borderRadius:7,padding:'0.5rem 1.5rem',cursor:'pointer',fontFamily:'inherit',fontSize:'0.9rem',fontWeight:600}}>{t('close_window_btn')}</button></>
             )}
           </div>
