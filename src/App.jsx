@@ -453,11 +453,8 @@ const TRANSLATIONS={
     csv_rem_warn:'Questi materiali sono presenti nel database ma non nel CSV. Verranno eliminati se confermi.',
     csv_no_change:'Nessuna modifica rilevata — il database è già allineato con il CSV.',
     csv_confirm:'Conferma importazione',
-    csv_done:'Importazione completata: {x}.',
-    csv_n_new:'{n} nuovi',
-    csv_n_mod:'{n} modificati',
-    csv_n_rem:'{n} rimossi',
-    csv_n_none:'nessuna modifica',
+    csv_lost_spools:'{n} bobine registrate verranno cancellate.',
+    csv_e_price:'Riga {r}: "{n}" — prezzo non aggiornato, perché si calcola dalle bobine registrate.',
     csv_f_materiale:'Materiale',
     csv_f_tipo_mat:'Tipo Mat.',
     csv_f_nome_colore:'Nome Colore',
@@ -947,11 +944,8 @@ const TRANSLATIONS={
     csv_rem_warn:'These materials are in the database but not in the CSV. They will be deleted if you confirm.',
     csv_no_change:'No changes found — the database already matches the CSV.',
     csv_confirm:'Confirm import',
-    csv_done:'Import complete: {x}.',
-    csv_n_new:'{n} new',
-    csv_n_mod:'{n} changed',
-    csv_n_rem:'{n} removed',
-    csv_n_none:'no changes',
+    csv_lost_spools:'{n} registered spools will be deleted.',
+    csv_e_price:'Row {r}: "{n}" — price not updated because it is calculated from the registered spools.',
     csv_f_materiale:'Material',
     csv_f_tipo_mat:'Mat. Type',
     csv_f_nome_colore:'Color Name',
@@ -2192,7 +2186,7 @@ const dlCsv=(mats,fn)=>{
   const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=fn;a.click();URL.revokeObjectURL(u);
 };
 /* parti del nome, per mostrarlo nella lingua dei colori (matNomeL) */
-const partiNome=m=>({nome:m.nome,materiale:m.materiale,tipo_mat:m.tipo_mat,nome_colore:m.nome_colore});
+const partiNome=m=>({nome:m.nome,materiale:m.materiale,tipo_mat:m.tipo_mat,nome_colore:m.nome_colore,marca:m.marca,codice:m.codice});
 
 /* ── Spool CSV columns ── */
 const SPOOL_CSV_COLS=['materiale_id','materiale_nome','id_bobina','etichetta','peso_nominale','residuo','stato','tipo_contenitore','materiale_bobina','riutilizzabile','prezzo_acq_eur','prezzo_kg','data_acquisto','lotto','note'];
@@ -2265,7 +2259,7 @@ const parseCsvSpools=(text,mats=[],t=mkT('it'))=>{
   }
   return{spoolsMap,errors,ok:true};
 };
-const NUM_FIELDS=new Set(['prezzo','markup','stock','soglia']);
+const NUM_FIELDS=new Set(['prezzo','markup','fallimento_pct','stock','soglia']);
 
 const parseCsvMats=(text,existingMats=[],t=mkT('it'))=>{
   if(!text||!text.trim())return{mats:[],diff:{created:[],updated:[],unchanged:[],removed:[]},errors:[t('csv_e_empty')],ok:false};
@@ -2286,62 +2280,104 @@ const parseCsvMats=(text,existingMats=[],t=mkT('it'))=>{
 
   const hdr=parseRow(lines[0]).map(h=>h.trim().toLowerCase());
   const get=(cells,k)=>{const i=hdr.indexOf(k);return i>=0?(cells[i]?.trim()??''):'';};
+  const has=k=>hdr.includes(k);
   const errors=[];
-  const csvNames=new Set();
   const result=[];
   const diff={created:[],updated:[],unchanged:[],removed:[]};
 
+  const righe=[];
   for(let i=1;i<lines.length;i++){
     if(!lines[i].trim())continue;
     const cells=parseRow(lines[i]);
     const nome=get(cells,'nome');
     if(!nome){errors.push(tf(t,'csv_e_name',{r:i+1}));continue;}
-    if(csvNames.has(nome)){errors.push(tf(t,'csv_e_dup',{r:i+1,n:nome}));continue;}
-    csvNames.add(nome);
-
-    const existing=existingMats.find(m=>m.nome===nome);
-    /* Supporto sia CSV nuovo (con materiale/tipo_mat/nome_colore) che vecchio (con tipo) */
-    const csvMat=get(cells,'materiale')||tipoToMateriale(get(cells,'tipo')||'PLA');
-    const csvTipoMat=get(cells,'tipo_mat')||(get(cells,'materiale')?'':tipoToTipoMat(get(cells,'tipo')||''));
-    const csvNomeColore=get(cells,'nome_colore')||'';
-    const nomeCalc=matNome({materiale:csvMat,tipo_mat:csvTipoMat,nome_colore:csvNomeColore})||nome;
-    const parsed={
-      id:existing?.id||uid(),
-      nome:nomeCalc,
-      materiale:csvMat,
-      tipo_mat:csvTipoMat,
-      nome_colore:csvNomeColore,
-      tipo:csvMat,
-      codice:get(cells,'codice'),
-      marca:get(cells,'marca'),
-      colore:get(cells,'colore')||'#888888',
-      diam:get(cells,'diam')||'1.75mm',
-      prezzo:parseNum(get(cells,'prezzo'))||0,
-      markup:parseNum(get(cells,'markup'))||0,
-      fallimento_pct:parseNum(get(cells,'fallimento_pct'))||0,
-      stock:parseNum(get(cells,'stock'))||0,
-      soglia:parseNum(get(cells,'soglia'))||200,
-      note:get(cells,'note'),
-    };
-    result.push(parsed);
-
-    if(!existing){
-      diff.created.push({...partiNome(parsed),tipo:parsed.materiale,marca:parsed.marca,stock:parsed.stock,prezzo:parsed.prezzo});
-    } else {
-      const changes=[];
-      CSV_COLS.filter(k=>k!=='nome').forEach(k=>{
-        const from=NUM_FIELDS.has(k)?+existing[k]:String(existing[k]??'');
-        const to=NUM_FIELDS.has(k)?parsed[k]:String(parsed[k]??'');
-        if(from!==to)changes.push({field:k,from,to});
-      });
-      if(changes.length>0)diff.updated.push({...partiNome(parsed),changes});
-      else diff.unchanged.push(partiNome(parsed));
-    }
+    righe.push({r:i+1,cells,nome,marca:get(cells,'marca'),codice:get(cells,'codice'),colore:get(cells,'colore').toLowerCase(),existing:null});
   }
 
-  /* detect removed: existing mats not present in CSV */
+  /* Abbina ogni riga a un materiale: nomi uguali si distinguono per marca, codice e colore.
+     Prima tutte le corrispondenze più precise, poi quelle via via più larghe. */
+  const usati=new Set();
+  const uguale=(a,b)=>(a||'').trim().toLowerCase()===(b||'').trim().toLowerCase();
+  const stessaMarca=(x,m)=>uguale(x.marca,m.marca);
+  const stessoCodice=(x,m)=>!!x.codice&&uguale(x.codice,m.codice);
+  const stessoColore=(x,m)=>uguale(x.colore,m.colore);
+  [
+    (x,m)=>stessaMarca(x,m)&&uguale(x.codice,m.codice)&&stessoColore(x,m),
+    (x,m)=>stessaMarca(x,m)&&stessoCodice(x,m),
+    (x,m)=>stessaMarca(x,m)&&stessoColore(x,m),
+    stessoCodice,
+    stessaMarca,
+    (x,m)=>!x.marca||!m.marca,
+  ].forEach(regola=>righe.forEach(x=>{
+    if(x.existing)return;
+    const m=existingMats.find(e=>!usati.has(e.id)&&e.nome===x.nome&&regola(x,e));
+    if(m){x.existing=m;usati.add(m.id);}
+  }));
+
+  const viste=new Set();
+  righe.forEach(({r,cells,nome,marca,codice,colore,existing})=>{
+    const chiave=[nome,marca,codice,colore].join('|').toLowerCase();
+    if(!existing&&viste.has(chiave)){errors.push(tf(t,'csv_e_dup',{r,n:nome}));return;}
+    viste.add(chiave);
+    /* Supporto sia CSV nuovo (con materiale/tipo_mat/nome_colore) che vecchio (con tipo) */
+    const csvMat=get(cells,'materiale');const csvTipo=get(cells,'tipo');
+
+    if(!existing){
+      const materiale=csvMat||tipoToMateriale(csvTipo||'PLA');
+      const tipo_mat=get(cells,'tipo_mat')||(csvMat?'':tipoToTipoMat(csvTipo));
+      const nome_colore=get(cells,'nome_colore');
+      const nuovo=migrateMat({
+        id:uid(),
+        nome:matNome({materiale,tipo_mat,nome_colore})||nome,
+        materiale,tipo_mat,nome_colore,
+        tipo:materiale,
+        codice,marca,
+        colore:get(cells,'colore')||'#888888',
+        diam:get(cells,'diam')||'1.75mm',
+        prezzo:parseNum(get(cells,'prezzo'))||0,
+        markup:parseNum(get(cells,'markup'))||0,
+        fallimento_pct:parseNum(get(cells,'fallimento_pct'))||0,
+        stock:parseNum(get(cells,'stock'))||0,
+        soglia:parseNum(get(cells,'soglia'))||200,
+        note:get(cells,'note'),
+      });
+      result.push(nuovo);
+      diff.created.push({...partiNome(nuovo),tipo:nuovo.materiale,marca:nuovo.marca,stock:nuovo.stock,prezzo:nuovo.prezzo});
+      return;
+    }
+
+    /* Materiale già presente: cambiano solo i campi del CSV, tutto il resto (bobine, prezzo manuale,
+       storico, riordinato, escluso dai critici) resta com'è */
+    const agg={};
+    if(csvMat)agg.materiale=csvMat;
+    else if(csvTipo){agg.materiale=tipoToMateriale(csvTipo);agg.tipo_mat=tipoToTipoMat(csvTipo);}
+    ['tipo_mat','nome_colore','codice','marca','note'].forEach(k=>{if(has(k))agg[k]=get(cells,k);});
+    ['colore','diam'].forEach(k=>{if(get(cells,k))agg[k]=get(cells,k);});
+    NUM_FIELDS.forEach(k=>{
+      const v=get(cells,k);const n=parseNum(v);
+      if(v===''||!Number.isFinite(n)||Math.abs(n-(+existing[k]||0))<0.005)return;
+      agg[k]=n;
+    });
+    if(agg.prezzo!==undefined){
+      /* con bobine o storico prezzati il prezzo è la loro media: quello del CSV non può sostituirla */
+      if(calcPrezzoMedio(existing.spools||[],0,existing.prezzo_storico_archiviato_kg,existing.qty_storica_g)>0){
+        errors.push(tf(t,'csv_e_price',{r,n:nome}));delete agg.prezzo;
+      }
+    }
+    const changes=CSV_COLS.filter(k=>k!=='nome'&&agg[k]!==undefined&&(NUM_FIELDS.has(k)||String(existing[k]??'').trim()!==agg[k]))
+      .map(k=>({field:k,from:NUM_FIELDS.has(k)?+existing[k]||0:String(existing[k]??''),to:agg[k]}));
+    if(!changes.length){result.push(existing);diff.unchanged.push(partiNome(existing));return;}
+    const parsed={...existing};
+    changes.forEach(c=>{parsed[c.field]=c.to;});
+    if(agg.prezzo!==undefined)parsed.prezzo_manuale=agg.prezzo;
+    if(changes.some(c=>['materiale','tipo_mat','nome_colore'].includes(c.field))){parsed.tipo=parsed.materiale;parsed.nome=matNome(parsed);}
+    result.push(parsed);
+    diff.updated.push({...partiNome(parsed),changes});
+  });
+
+  /* materiali presenti nel database ma non nel CSV */
   existingMats.forEach(m=>{
-    if(!csvNames.has(m.nome))diff.removed.push({...partiNome(m),tipo:m.tipo,marca:m.marca,stock:m.stock});
+    if(!usati.has(m.id))diff.removed.push({...partiNome(m),tipo:m.tipo,marca:m.marca,stock:m.stock});
   });
 
   return{mats:result,diff,errors,ok:result.length>0};
@@ -4278,32 +4314,33 @@ function Dashboard({mats,prints,quotes,printers,alerts,setTab,settings}){
 }
 
 /* ══ CSV IMPORT REPORT MODAL ══ */
+const CsvSection=({color,bg,border,icon,title,count,children,defaultOpen=true})=>{
+  const [open,setOpen]=useState(defaultOpen);
+  if(count===0)return null;
+  return(
+    <div style={{border:`1px solid ${border}`,borderRadius:7,marginBottom:8,overflow:'hidden'}}>
+      <button onClick={()=>setOpen(!open)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',width:'100%',padding:'0.45rem 0.75rem',background:bg,border:'none',cursor:'pointer',fontFamily:'inherit',textAlign:'left'}}>
+        <div style={{display:'flex',alignItems:'center',gap:7}}>
+          <span style={{fontSize:'1rem'}}>{icon}</span>
+          <span style={{color,fontWeight:600,fontSize:'0.83rem'}}>{title}</span>
+          <span style={{background:`${color}25`,color,borderRadius:10,padding:'1px 7px',fontSize:'0.72rem',fontWeight:700}}>{count}</span>
+        </div>
+        <span style={{color:C.t3,fontSize:'0.75rem'}}>{open?'▲':'▼'}</span>
+      </button>
+      {open&&<div style={{padding:'0.5rem 0.75rem',borderTop:`1px solid ${border}`,background:C.s1}}>{children}</div>}
+    </div>
+  );
+};
 function CsvImportReport({report,onConfirm,onClose}){
   const {t,colorLang}=useT();
   const fmtV=useFmt();
   if(!report)return null;
-  const {diff,errors,mats:newMats}=report;
-  const hasChanges=diff.created.length>0||diff.updated.length>0||diff.removed.length>0||errors.length>0;
-  const Section=({color,bg,border,icon,title,count,children,defaultOpen=true})=>{
-    const [open,setOpen]=useState(defaultOpen);
-    if(count===0)return null;
-    return(
-      <div style={{border:`1px solid ${border}`,borderRadius:7,marginBottom:8,overflow:'hidden'}}>
-        <button onClick={()=>setOpen(!open)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',width:'100%',padding:'0.45rem 0.75rem',background:bg,border:'none',cursor:'pointer',fontFamily:'inherit',textAlign:'left'}}>
-          <div style={{display:'flex',alignItems:'center',gap:7}}>
-            <span style={{fontSize:'1rem'}}>{icon}</span>
-            <span style={{color,fontWeight:600,fontSize:'0.83rem'}}>{title}</span>
-            <span style={{background:`${color}25`,color,borderRadius:10,padding:'1px 7px',fontSize:'0.72rem',fontWeight:700}}>{count}</span>
-          </div>
-          <span style={{color:C.t3,fontSize:'0.75rem'}}>{open?'▲':'▼'}</span>
-        </button>
-        {open&&<div style={{padding:'0.5rem 0.75rem',borderTop:`1px solid ${border}`,background:C.s1}}>{children}</div>}
-      </div>
-    );
-  };
+  const valore=(campo,v)=>campo==='nome_colore'?translateColor(v,colorLang):typeof v==='number'?+v.toFixed(2):v;
+  const {diff,errors,mats:newMats,avvisi=[],info=[]}=report;
+  const hasChanges=info.length>0||diff.created.length>0||diff.updated.length>0||diff.removed.length>0||errors.length>0;
 
   return(
-    <div style={{position:'absolute',inset:0,background:'rgba(0,0,0,0.85)',display:'flex',alignItems:'flex-start',justifyContent:'center',zIndex:200,padding:'1.5rem 1rem',overflowY:'auto'}}>
+    <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.85)',display:'flex',alignItems:'flex-start',justifyContent:'center',zIndex:200,padding:'1.5rem 1rem',overflowY:'auto'}}>
       <div style={{background:C.s1,border:`1px solid ${C.b}`,borderRadius:10,padding:'1.25rem',width:'100%',maxWidth:640,marginTop:'1rem',flexShrink:0}}>
         {/* Header */}
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1rem'}}>
@@ -4331,40 +4368,47 @@ function CsvImportReport({report,onConfirm,onClose}){
           ))}
         </div>
 
+        {hasChanges&&avvisi.map(a=>(
+          <div key={a} style={{background:C.errBg,border:`1px solid ${C.errBr}`,borderRadius:7,padding:'0.5rem 0.75rem',marginBottom:8,fontSize:'0.8rem',color:C.err}}>⚠ {a}</div>
+        ))}
+        {info.map(a=>(
+          <div key={a} style={{background:C.s2,border:`1px solid ${C.b}`,borderRadius:7,padding:'0.5rem 0.75rem',marginBottom:8,fontSize:'0.8rem',color:C.t2}}>{a}</div>
+        ))}
+
         <div style={{maxHeight:'50vh',overflowY:'auto',marginBottom:'1rem'}}>
 
           {/* Creati */}
-          <Section color={C.ok} bg={C.okBg} border={C.okBr} icon="✨" title={t('csv_new_t')} count={diff.created.length}>
+          <CsvSection color={C.ok} bg={C.okBg} border={C.okBr} icon="✨" title={t('csv_new_t')} count={diff.created.length}>
             {diff.created.map((m,i)=>(
               <div key={i} style={{display:'flex',alignItems:'center',gap:8,padding:'0.3rem 0',borderBottom:`1px solid ${C.b}`,fontSize:'0.8rem'}}>
                 <span style={{color:C.t,fontWeight:500,flex:1}}>{matNomeL(m,colorLang)}</span>
                 <span style={{color:C.t3}}>{m.tipo}</span>
-                <span style={{color:C.t3}}>{m.marca}</span>
+                <span style={{color:C.t3}}>{[m.marca,m.codice].filter(Boolean).join(' · ')}</span>
                 <span style={{color:C.a,fontWeight:500}}>stock: {fmtG(m.stock)}g</span>
               </div>
             ))}
-          </Section>
+          </CsvSection>
 
           {/* Modificati */}
-          <Section color={C.blue} bg={C.blueBg} border={C.blueBr} icon="✏️" title={t('csv_mod_t')} count={diff.updated.length}>
+          <CsvSection color={C.blue} bg={C.blueBg} border={C.blueBr} icon="✏️" title={t('csv_mod_t')} count={diff.updated.length}>
             {diff.updated.map((m,i)=>(
               <div key={i} style={{marginBottom:8,paddingBottom:8,borderBottom:`1px solid ${C.b}`}}>
-                <div style={{color:C.t,fontWeight:500,fontSize:'0.82rem',marginBottom:4}}>{matNomeL(m,colorLang)}</div>
+                <div style={{color:C.t,fontWeight:500,fontSize:'0.82rem',marginBottom:4}}>{matNomeL(m,colorLang)} <span style={{color:C.t3,fontWeight:400,fontSize:'0.75rem'}}>{[m.marca,m.codice].filter(Boolean).join(' · ')}</span></div>
                 {m.changes.map((ch,j)=>(
                   <div key={j} style={{display:'flex',alignItems:'center',gap:6,fontSize:'0.75rem',marginBottom:2,paddingLeft:8}}>
                     <span style={{color:C.t3,minWidth:100}}>{t('csv_f_'+ch.field)}</span>
                     {ch.field==='colore'
                       ?<><span style={{display:'inline-block',width:12,height:12,borderRadius:3,background:String(ch.from),border:`1px solid ${C.b}`,flexShrink:0}}/><span style={{color:C.err}}>{ch.from}</span><span style={{color:C.t3,margin:'0 4px'}}>→</span><span style={{display:'inline-block',width:12,height:12,borderRadius:3,background:String(ch.to),border:`1px solid ${C.b}`,flexShrink:0}}/><span style={{color:C.ok}}>{ch.to}</span></>
-                      :<><span style={{color:C.err,textDecoration:'line-through'}}>{ch.field==='nome_colore'?translateColor(ch.from,colorLang):ch.from}</span><span style={{color:C.t3,margin:'0 4px'}}>→</span><span style={{color:C.ok,fontWeight:500}}>{ch.field==='nome_colore'?translateColor(ch.to,colorLang):ch.to}</span></>
+                      :<><span style={{color:C.err,textDecoration:'line-through'}}>{valore(ch.field,ch.from)}</span><span style={{color:C.t3,margin:'0 4px'}}>→</span><span style={{color:C.ok,fontWeight:500}}>{valore(ch.field,ch.to)}</span></>
                     }
                   </div>
                 ))}
               </div>
             ))}
-          </Section>
+          </CsvSection>
 
           {/* Rimossi */}
-          <Section color={C.err} bg={C.errBg} border={C.errBr} icon="🗑️" title={t('csv_rem_t')} count={diff.removed.length} defaultOpen={true}>
+          <CsvSection color={C.err} bg={C.errBg} border={C.errBr} icon="🗑️" title={t('csv_rem_t')} count={diff.removed.length} defaultOpen={true}>
             <div style={{background:C.warnBg,border:`1px solid ${C.warnBr}`,borderRadius:5,padding:'0.4rem 0.625rem',marginBottom:8,fontSize:'0.75rem',color:C.warn}}>
               ⚠ {t('csv_rem_warn')}
             </div>
@@ -4372,18 +4416,18 @@ function CsvImportReport({report,onConfirm,onClose}){
               <div key={i} style={{display:'flex',alignItems:'center',gap:8,padding:'0.3rem 0',borderBottom:`1px solid ${C.b}`,fontSize:'0.8rem'}}>
                 <span style={{color:C.err,fontWeight:500,flex:1}}>{matNomeL(m,colorLang)}</span>
                 <span style={{color:C.t3}}>{m.tipo}</span>
-                <span style={{color:C.t3}}>{m.marca}</span>
+                <span style={{color:C.t3}}>{[m.marca,m.codice].filter(Boolean).join(' · ')}</span>
                 <span style={{color:C.warn}}>stock: {fmtG(m.stock)}g</span>
               </div>
             ))}
-          </Section>
+          </CsvSection>
 
           {/* Invariati */}
-          <Section color={C.t3} bg={C.s2} border={C.b} icon="✓" title={t('csv_same')} count={diff.unchanged.length} defaultOpen={false}>
+          <CsvSection color={C.t3} bg={C.s2} border={C.b} icon="✓" title={t('csv_same')} count={diff.unchanged.length} defaultOpen={false}>
             <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
               {diff.unchanged.map((m,i)=>(<span key={i} style={{background:C.s3,color:C.t3,borderRadius:4,padding:'2px 7px',fontSize:'0.72rem'}}>{matNomeL(m,colorLang)}</span>))}
             </div>
-          </Section>
+          </CsvSection>
 
           {/* Errori */}
           {errors.length>0&&(
@@ -4442,10 +4486,6 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
   const [stockFilter,setStockFilter]=useState('');
   const [sortBy,setSortBy]=useState('tipo');    /* 'tipo'|'nome'|'marca'|'stock'|'val'|'price' */
   const [sortDir,setSortDir]=useState('asc');   /* 'asc'|'desc' */
-  const [csvMsg,setCsvMsg]=useState(null);
-  const [csvReport,setCsvReport]=useState(null);
-  const csvImportRef=useRef();
-
   const toggleSort=k=>{if(sortBy===k)setSortDir(d=>d==='asc'?'desc':'asc');else{setSortBy(k);setSortDir('asc');}}
 
   const stockFilterN=(stockFilter!==''&&+stockFilter>0)?+stockFilter:null;
@@ -4477,25 +4517,6 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
 
   /* toggle tipo nel set multi-select */
   const toggleTipo=tp=>setFtTipi(prev=>{const s=new Set(prev);s.has(tp)?s.delete(tp):s.add(tp);return s;});
-
-  /* CSV */
-  const handleCsvExport=()=>dlCsv(mats,`materiali-${oggiISO()}.csv`);
-  const handleCsvImport=e=>{
-    const file=e.target.files[0];if(!file)return;
-    const r=new FileReader();
-    r.onload=ev=>{try{const result=parseCsvMats(ev.target.result,mats,t);if(!result.ok){setCsvMsg({type:'err',text:t('inv_csv_err')+': '+result.errors.join(' ')});return;}setCsvReport(result);}catch(err){setCsvMsg({type:'err',text:t('inv_csv_err')+': '+err.message});}};
-    r.readAsText(file);e.target.value='';
-  };
-  const handleCsvConfirm=()=>{
-    if(!csvReport)return;
-    setMats(csvReport.mats);
-    const{diff}=csvReport;const parts=[];
-    if(diff.created.length)parts.push(tf(t,'csv_n_new',{n:diff.created.length}));
-    if(diff.updated.length)parts.push(tf(t,'csv_n_mod',{n:diff.updated.length}));
-    if(diff.removed.length)parts.push(tf(t,'csv_n_rem',{n:diff.removed.length}));
-    setCsvReport(null);setCsvMsg({type:'ok',text:tf(t,'csv_done',{x:parts.join(', ')||t('csv_n_none')})});
-    setTimeout(()=>setCsvMsg(null),5000);
-  };
 
   /* ── Funzione sort materiali ── */
   const sortMats=arr=>{
@@ -4943,11 +4964,6 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
       ))}
     </div>}
 
-    {/* CSV msg */}
-    {csvMsg&&<div style={{background:csvMsg.type==='ok'?C.okBg:C.errBg,border:`1px solid ${csvMsg.type==='ok'?C.okBr:C.errBr}`,borderRadius:6,padding:'0.4rem 0.75rem',marginBottom:'0.5rem',fontSize:'0.8rem',color:csvMsg.type==='ok'?C.ok:C.err,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-      <span>{csvMsg.text}</span><button onClick={()=>setCsvMsg(null)} style={{background:'none',border:'none',color:C.t3,cursor:'pointer',display:'flex'}}><X size={12}/></button>
-    </div>}
-
     {/* Conta risultati */}
     <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:'0.625rem'}}>
       {view==='stock'?(
@@ -4975,7 +4991,6 @@ function MatInvView({mats,alerts,settings,setModal,setConfirm,setMats}){
     {/* ── CONTENUTO SCROLLABILE ── */}
     <div style={{flex:1,overflowY:'auto',paddingTop:'0.25rem'}}>
       {view==='schede'?<SchedeView/>:<StockView/>}
-      {csvReport&&<CsvImportReport report={csvReport} onConfirm={handleCsvConfirm} onClose={()=>setCsvReport(null)}/>}
     </div>
   </div>);
 }
@@ -6096,6 +6111,15 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
   const exportMatCsv=()=>dlCsv(mats,`materiali-${oggiISO()}.csv`);
   /* Export doppio: materiali + bobine */
   const exportMatCsvDual=()=>dlCsvDual(mats,oggiISO());
+  /* Import CSV: prima si mostrano le modifiche, i materiali cambiano solo con la conferma */
+  const [csvReport,setCsvReport]=useState(null); /* {diff,errors,mats,avvisi,info,esito} */
+  const avvisiCsv=nuovi=>{
+    /* si contano per materiale: i CSV esportati non contengono il codice delle bobine */
+    const nBob=new Map(nuovi.map(m=>[m.id,(m.spools||[]).length]));
+    const bobine=mats.reduce((n,m)=>n+Math.max(0,(m.spools||[]).length-(nBob.get(m.id)||0)),0);
+    return bobine?[tf(t,'csv_lost_spools',{n:bobine})]:[];
+  };
+  const confermaCsv=()=>{setMats(csvReport.mats);setReport(csvReport.esito);setCsvReport(null);};
   /* Import doppio: materiali + bobine */
   const importDualCsv=e=>{
     const files=Array.from(e.target.files||[]);
@@ -6143,14 +6167,18 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
       }else{
         notes.push(`⚠ ${t('csv_dual_warn_missing')}`);
       }
-      setMats(newMats);
       const hasWarn=d.removed.length>0||errs.length>0||!spoolFile;
-      setReport({title:t('csv_dual_ok'),notes:[...notes,...errs],type:hasWarn?'warn':'ok'});
+      const avvisi=avvisiCsv(newMats);
+      if(!spoolFile)avvisi.unshift(t('csv_dual_warn_missing'));
+      setReport(null);
+      setCsvReport({diff:d,errors:errs.map(x=>x.replace(/^⚠ /,'')),mats:newMats,avvisi,
+        info:spoolCount?[`🪛 ${t('csv_dual_spools_imported')}: ${spoolCount}`]:[],
+        esito:{title:t('csv_dual_ok'),notes:[...notes,...errs],type:hasWarn?'warn':'ok'}});
     }).catch(err=>setReport({title:t('imp_err'),notes:[err.message],type:'err'}));
     e.target.value='';
   };
   const importAll=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);if(!raw.mats&&!raw.prints&&!raw.quotes){setReport({title:t('imp_unknown'),notes:[t('imp_invalid')],type:'err'});return;}const mg=migrateBackup(raw,t);setMats(mg.mats);setPrints(mg.prints);setQuotes(mg.quotes);setPrinters(mg.printers);setSettings({...mg.settings,logo:mg.settings.logo||settings.logo});setUsedNums(mg.usedNums);if(mg.clients)setClients(mg.clients);if(mg.rcptNums)setRcptNums(mg.rcptNums);setReport({title:t('imp_ok'),notes:[tf(t,'imp_counts',{m:mg.mats.length,p:mg.prints.length,q:mg.quotes.length}),...mg.notes],type:mg.sourceVersion!==DATA_VERSION?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[t('imp_invalid'),`${err.message}`],type:'err'});}};r.readAsText(file);e.target.value='';};
-  const importMatsCsv=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const result=parseCsvMats(ev.target.result,mats,t);if(!result.ok){setReport({title:t('imp_err'),notes:[t('inv_csv_err'),...result.errors],type:'err'});return;}setMats(result.mats);const{diff,errors}=result;const notes=[];if(diff.created.length)notes.push(`✨ ${t('csv_new')}: ${diff.created.length} — ${diff.created.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.created.length>5?'…':''}`);if(diff.updated.length)notes.push(`✏️ ${t('csv_mod')}: ${diff.updated.length} — ${diff.updated.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.updated.length>5?'…':''}`);if(diff.removed.length)notes.push(`🗑️ ${t('csv_rem')}: ${diff.removed.length} — ${diff.removed.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.removed.length>5?'…':''}`);if(diff.unchanged.length)notes.push(`✓ ${t('csv_same')}: ${diff.unchanged.length} ${t('imp_mats_word')}`);errors.forEach(e=>notes.push(`⚠ ${e}`));setReport({title:tf(t,'imp_csv_title',{n:result.mats.length}),notes:notes.length?notes:[t('imp_no_change')],type:diff.removed.length>0?'warn':'ok'});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
+  const importMatsCsv=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const result=parseCsvMats(ev.target.result,mats,t);if(!result.ok){setReport({title:t('imp_err'),notes:[t('inv_csv_err'),...result.errors],type:'err'});return;}const{diff,errors}=result;const notes=[];if(diff.created.length)notes.push(`✨ ${t('csv_new')}: ${diff.created.length} — ${diff.created.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.created.length>5?'…':''}`);if(diff.updated.length)notes.push(`✏️ ${t('csv_mod')}: ${diff.updated.length} — ${diff.updated.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.updated.length>5?'…':''}`);if(diff.removed.length)notes.push(`🗑️ ${t('csv_rem')}: ${diff.removed.length} — ${diff.removed.map(m=>matNomeL(m,colorLang)).slice(0,5).join(', ')}${diff.removed.length>5?'…':''}`);if(diff.unchanged.length)notes.push(`✓ ${t('csv_same')}: ${diff.unchanged.length} ${t('imp_mats_word')}`);errors.forEach(e=>notes.push(`⚠ ${e}`));setReport(null);setCsvReport({...result,avvisi:avvisiCsv(result.mats),esito:{title:tf(t,'imp_csv_title',{n:result.mats.length}),notes:notes.length?notes:[t('imp_no_change')],type:diff.removed.length>0?'warn':'ok'}});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
   const importMats=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const raw=JSON.parse(ev.target.result);const{mats:nm,notes,ok}=migrateMatsOnly(raw,t);if(!ok){setReport({title:t('imp_err'),notes,type:'err'});return;}setMats(nm);setReport({title:tf(t,'imp_n_mats',{n:nm.length}),notes,type:'ok'});}catch(err){setReport({title:t('imp_err'),notes:[err.message],type:'err'});}};r.readAsText(file);e.target.value='';};
   const importLogo=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>ss('logo',ev.target.result);r.readAsDataURL(file);e.target.value='';};
 
@@ -6667,6 +6695,7 @@ function SettingsPanel({settingsSub,settings,setSettings,mats,setMats,prints,set
     <input ref={importMatRef} type="file" accept=".json" onChange={importMats} style={{display:'none'}}/>
     <input ref={importCsvMatRef} type="file" accept=".csv,text/csv" onChange={importMatsCsv} style={{display:'none'}}/>
     <input ref={importCsvDualRef} type="file" accept=".csv,text/csv" multiple onChange={importDualCsv} style={{display:'none'}}/>
+    {csvReport&&<CsvImportReport report={csvReport} onConfirm={confermaCsv} onClose={()=>setCsvReport(null)}/>}
 
     <div style={{background:C.s2,borderRadius:8,padding:'0.75rem 1rem',fontSize:'0.75rem',color:C.t3,marginTop:'1rem'}}><strong style={{color:C.t2}}>Print3D Manager {APP_VERSION}</strong> ({t('set_data_format')} v{DATA_VERSION}) · {t('set_footer')}</div>
   </div>);}
