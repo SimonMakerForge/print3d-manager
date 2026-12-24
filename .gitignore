@@ -22,7 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-package-lock.json
 
 # Cartelle locali: exe compilati, icone di lavoro, grafo del codice
 dist_electron
